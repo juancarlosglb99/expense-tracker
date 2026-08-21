@@ -6,7 +6,7 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] 2. Python env, FastAPI hello, migration runner, migration 001 with full schema, make test green with one trivial test
 - [x] 3. Check ~/hilo; port or write Santander PDF parser; fixtures; to-the-cent reconciliation test
 - [x] 4. Port or write AMEX PDF parser; fixtures; to-the-cent reconciliation test (watch for truncation on long statements)
-- [ ] 5. Bank detection from PDF content; statement sha256 dedupe; ingest CLI (`make ingest`) over inbox/pdf
+- [x] 5. Bank detection from PDF content; statement sha256 dedupe; ingest CLI (`make ingest`) over inbox/pdf
 - [ ] 6. Run ingest on real PDFs in inbox/pdf if any; reconcile each to printed totals; fix until exact
 - [ ] 7. Categories + 60 seed rules + rule engine; backfill; tests
 - [ ] 8. Internal transfer detection (Santander → AMEX payment) and exclusion from spend

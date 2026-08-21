@@ -5,3 +5,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T16:20:25Z | task 2 python env + FastAPI hello + migrations | `make test` | OK (4 passed: schema, idempotent migrate, CHECK constraint, /api/health)
 - 2026-08-21T16:25:53Z | task 3 santander parser + fixtures | `.venv/bin/pytest tests/test_santander.py -q` | OK (5 passed; June+July reconcile to the cent, multipage + wraps covered)
 - 2026-08-21T16:29:09Z | task 4 amex parser + fixtures | `.venv/bin/pytest tests/test_amex.py -q` | OK (5 passed; cent-exact both cycles, mid-section page-break truncation trap covered, signs verified)
+- 2026-08-21T16:31:05Z | task 5 detection + sha256 dedupe + ingest CLI | `pytest tests/test_detect_ingest.py -q; python -m ingest.cli <dir>` | OK (11 passed; CLI imported 83 rows, re-run all duplicates, empty inbox exit 0)
