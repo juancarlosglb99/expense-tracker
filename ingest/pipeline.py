@@ -11,6 +11,7 @@ from ingest import amex, santander
 from ingest.categorize import categorize, load_rules
 from ingest.common import ParsedStatement, ParseError, clean_description
 from ingest.detect import detect_bank
+from ingest.transfers import detect_internal_transfers
 
 PARSERS = {"santander": santander.parse, "amex": amex.parse}
 
@@ -178,6 +179,7 @@ def ingest_pdf(con: sqlite3.Connection, path: str | Path) -> IngestResult:
             else:
                 result.skipped_existing += 1
 
+        detect_internal_transfers(con)
         con.commit()
         result.status = "imported"
         return result
