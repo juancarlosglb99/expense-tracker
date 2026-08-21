@@ -3,7 +3,7 @@
 Single source of truth. One task per iteration, in order. Verify before checking.
 
 - [x] 1. Scaffold repo: git init, .gitignore, Makefile, .env.example, README stub, folders (inbox/pdf, data, migrations, api, ingest, web, tests/fixtures)
-- [ ] 2. Python env, FastAPI hello, migration runner, migration 001 with full schema, make test green with one trivial test
+- [x] 2. Python env, FastAPI hello, migration runner, migration 001 with full schema, make test green with one trivial test
 - [ ] 3. Check ~/hilo; port or write Santander PDF parser; fixtures; to-the-cent reconciliation test
 - [ ] 4. Port or write AMEX PDF parser; fixtures; to-the-cent reconciliation test (watch for truncation on long statements)
 - [ ] 5. Bank detection from PDF content; statement sha256 dedupe; ingest CLI (`make ingest`) over inbox/pdf
