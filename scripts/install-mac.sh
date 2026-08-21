@@ -151,8 +151,13 @@ if [[ "${1:-}" == "--check" ]]; then
   applescript > "$TMP/gastos.applescript"
   grep -q "localhost:$PORT" "$TMP/gastos.applescript"
   echo "app script OK: $(applescript)"
-  # Port picker: a busy non-Gastos port must be skipped.
-  if port_in_use 1 2>/dev/null; then :; fi  # exercise the probe path
+  # macOS ships bash 3.2, which mis-parses $var immediately followed by a
+  # multibyte character (variable name absorbs it; set -u then aborts).
+  # Refuse to ship any such adjacency in this script.
+  if LC_ALL=C grep -n '\$[A-Za-z_][A-Za-z0-9_]*[^ -~]' "$0"; then
+    fail "bash-3.2 hazard: \$var directly followed by a non-ASCII character (lines above)"
+  fi
+  echo "bash-3.2 adjacency lint OK"
   echo "SELF-TEST OK (full install requires macOS)"
   exit 0
 fi
@@ -185,7 +190,7 @@ have_toolchain() {
 say "python toolchain"
 export PATH="$HOME/.local/bin:$PATH"
 if ! have_toolchain; then
-  echo "no Python >= 3.11 and no uv — installing uv (astral.sh official installer, no admin needed)…"
+  echo "no Python >= 3.11 and no uv — installing uv (astral.sh official installer, no admin needed)..."
   curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$PATH"
   hash -r
@@ -234,7 +239,7 @@ for p in $(candidate_ports); do
     echo "puerto $p ocupado por otro servicio — probando el siguiente"
     continue
   fi
-  echo "intentando puerto $p…"
+  echo "intentando puerto $p ..."
   if try_agent "$p"; then
     INSTALLED="$p"
     break
