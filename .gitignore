@@ -1,0 +1,28 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# secrets
+.env
+
+# data (local DB and user-dropped PDFs stay local)
+data/*.db
+data/*.db-*
+inbox/pdf/*.pdf
+inbox/pdf/*.PDF
+
+# node
+node_modules/
+web/dist/
+web/.vite/
+
+# playwright
+e2e/test-results/
+e2e/playwright-report/
+
+# scratch
+*.log
+.verify-tmp/
