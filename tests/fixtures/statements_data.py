@@ -1,0 +1,100 @@
+"""Ground truth for synthetic statement fixtures.
+
+The PDF generator (make_pdfs.py) renders these rows; parser tests assert the
+parsed output matches this module exactly and reconciles to the printed totals.
+Amounts are signed cents: expenses negative, income/payments positive.
+"""
+from __future__ import annotations
+
+
+def full_desc(row: dict) -> str:
+    d2 = row.get("desc2")
+    return row["desc1"] + (" " + d2 if d2 else "")
+
+
+def sum_negative(rows: list[dict]) -> int:
+    return -sum(r["amount_cents"] for r in rows if r["amount_cents"] < 0)
+
+
+def sum_positive(rows: list[dict]) -> int:
+    return sum(r["amount_cents"] for r in rows if r["amount_cents"] > 0)
+
+
+SANTANDER_STATEMENTS: list[dict] = [
+    {
+        "id": "santander_2026_06",
+        "filename": "santander_2026_06.pdf",
+        "last4": "4567",
+        "account_display": "65-50123456-4567",
+        "clabe": "014180655012345678",
+        "period": ("2026-06-01", "2026-06-30"),
+        "period_display": ("01/JUN/2026", "30/JUN/2026"),
+        "month_abbr": "JUN",
+        "opening_balance_cents": 1543210,
+        "page_break_after": 14,  # rows 15+ land on page 2 (multi-page coverage)
+        "rows": [
+            {"day": 1, "folio": "1000001", "desc1": "NOMINA PAGO QUINCENAL EMPRESA XYZ SA DE CV", "amount_cents": 1850000},
+            {"day": 1, "folio": "1000002", "desc1": "OXXO SUC CONDESA CDMX", "amount_cents": -18550},
+            {"day": 2, "folio": "1000003", "desc1": "UBER TRIP CDMX", "amount_cents": -9830},
+            {"day": 2, "folio": "1000004", "desc1": "STARBUCKS REFORMA 222", "amount_cents": -14200},
+            {"day": 3, "folio": "1000005", "desc1": "WAL-MART SUPERCENTER 2612", "amount_cents": -124589},
+            {"day": 4, "folio": "1000006", "desc1": "CFE CFEMATICO PAGO SERVICIO", "amount_cents": -89000},
+            {"day": 5, "folio": "1000007", "desc1": "SPEI ENVIADO BANORTE JUAN PEREZ",
+             "desc2": "REF 0012345 CONCEPTO RENTA DEPTO", "amount_cents": -750000},
+            {"day": 6, "folio": "1000008", "desc1": "FARMACIA SAN PABLO POLANCO", "amount_cents": -32475},
+            {"day": 7, "folio": "1000009", "desc1": "SPOTIFY MEXICO", "amount_cents": -12900},
+            {"day": 8, "folio": "1000010", "desc1": "PAGO TDC AMERICAN EXPRESS SPEI",
+             "desc2": "TARJETA TERMINACION 0005", "amount_cents": -800000},
+            {"day": 9, "folio": "1000011", "desc1": "OXXO GAS INSURGENTES SUR", "amount_cents": -70000},
+            {"day": 10, "folio": "1000012", "desc1": "RAPPI RESTAURANTES MX", "amount_cents": -28640},
+            {"day": 11, "folio": "1000013", "desc1": "7-ELEVEN ROMA NORTE", "amount_cents": -9500},
+            {"day": 12, "folio": "1000014", "desc1": "TELMEX RECIBO 5555555555", "amount_cents": -59900},
+            {"day": 13, "folio": "1000015", "desc1": "SPEI RECIBIDO NU MEXICO MARIA LOPEZ REF 998877", "amount_cents": 235000},
+            {"day": 14, "folio": "1000016", "desc1": "CINEPOLIS PERISUR", "amount_cents": -38000},
+            {"day": 15, "folio": "1000017", "desc1": "UBER EATS CDMX", "amount_cents": -41290},
+            {"day": 16, "folio": "1000018", "desc1": "COMISION MEMBRESIA PAQUETE", "amount_cents": -4900},
+            {"day": 16, "folio": "1000019", "desc1": "IVA COMISION", "amount_cents": -784},
+            {"day": 17, "folio": "1000020", "desc1": "CHEDRAUI SELECTO POLANCO", "amount_cents": -93215},
+            {"day": 18, "folio": "1000021", "desc1": "PEMEX GASOLINERA 5539 CDMX", "amount_cents": -85000},
+            {"day": 19, "folio": "1000022", "desc1": "DIDI RIDES MX", "amount_cents": -7650},
+            {"day": 20, "folio": "1000023", "desc1": "NETFLIX COM MEXICO", "amount_cents": -21900},
+            {"day": 21, "folio": "1000024", "desc1": "RETIRO CAJERO SANTANDER ATM 4402", "amount_cents": -200000},
+        ],
+        # Hand-computed control totals (do not derive from rows in tests that pin these).
+        "expected_retiros_cents": 2512323,    # $25,123.23
+        "expected_depositos_cents": 2085000,  # $20,850.00
+    },
+    {
+        "id": "santander_2026_07",
+        "filename": "santander_2026_07.pdf",
+        "last4": "4567",
+        "account_display": "65-50123456-4567",
+        "clabe": "014180655012345678",
+        "period": ("2026-07-01", "2026-07-31"),
+        "period_display": ("01/JUL/2026", "31/JUL/2026"),
+        "month_abbr": "JUL",
+        "opening_balance_cents": 1116097,
+        "page_break_after": None,
+        "rows": [
+            {"day": 1, "folio": "1100001", "desc1": "NOMINA PAGO QUINCENAL EMPRESA XYZ SA DE CV", "amount_cents": 1850000},
+            {"day": 2, "folio": "1100002", "desc1": "SORIANA HIPER MIRAMONTES", "amount_cents": -87340},
+            {"day": 3, "folio": "1100003", "desc1": "IZZI PAGO SERVICIO INTERNET", "amount_cents": -64900},
+            {"day": 4, "folio": "1100004", "desc1": "OXXO SUC NARVARTE", "amount_cents": -21500},
+            {"day": 5, "folio": "1100005", "desc1": "COSTCO WHOLESALE MEXICO", "amount_cents": -215678},
+            {"day": 6, "folio": "1100006", "desc1": "TOTALPLAY DOMICILIACION", "amount_cents": -89900},
+            {"day": 7, "folio": "1100007", "desc1": "FARMACIAS DEL AHORRO INSURGENTES", "amount_cents": -18925},
+            {"day": 8, "folio": "1100008", "desc1": "PAGO TDC AMERICAN EXPRESS SPEI",
+             "desc2": "TARJETA TERMINACION 0005", "amount_cents": -950000},
+            {"day": 9, "folio": "1100009", "desc1": "UBER TRIP CDMX", "amount_cents": -12450},
+            {"day": 10, "folio": "1100010", "desc1": "LA COMER INSURGENTES", "amount_cents": -67890},
+            {"day": 11, "folio": "1100011", "desc1": "AT&T PAGO EQUIPO Y SERVICIO", "amount_cents": -49900},
+            {"day": 12, "folio": "1100012", "desc1": "GASOLINERA BP SATELITE", "amount_cents": -92000},
+            {"day": 13, "folio": "1100013", "desc1": "SPEI RECIBIDO BBVA CARLOS RUIZ REF 445566", "amount_cents": 120000},
+            {"day": 14, "folio": "1100014", "desc1": "CINEMEX WTC", "amount_cents": -29800},
+            {"day": 15, "folio": "1100015", "desc1": "RAPPI PRO MEMBRESIA", "amount_cents": -19900},
+            {"day": 16, "folio": "1100016", "desc1": "RETIRO CAJERO SANTANDER ATM 1101", "amount_cents": -150000},
+        ],
+        "expected_retiros_cents": 1870183,    # $18,701.83
+        "expected_depositos_cents": 1970000,  # $19,700.00
+    },
+]
