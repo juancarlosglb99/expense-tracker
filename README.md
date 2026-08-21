@@ -18,6 +18,6 @@ sesión y se reinicia solo) y crea **Gastos.app** en Aplicaciones.
    `~/Documents/Gastos/inbox` y se importan solos.
 
 Cada estado debe cuadrar al centavo con sus totales impresos o el import se rechaza;
-re-importar el mismo PDF nunca duplica nada. Requisitos: macOS con Node 20+,
-Python 3.12 (o `uv`) y Claude Code con sesión iniciada (`claude` en el PATH).
+re-importar el mismo PDF nunca duplica nada. Requisitos: macOS con Node 20+ y Claude Code con sesión iniciada (`claude` en el PATH);
+Python se resuelve solo (usa 3.11+ si existe, o instala `uv` automáticamente).
 Gmail opcional: pasos en `BLOCKED.md`.
