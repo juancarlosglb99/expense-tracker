@@ -20,8 +20,8 @@ web/dist/
 web/.vite/
 
 # playwright
-e2e/test-results/
-e2e/playwright-report/
+web/test-results/
+web/playwright-report/
 
 # scratch
 *.log
