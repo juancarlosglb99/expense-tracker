@@ -20,6 +20,92 @@ def sum_positive(rows: list[dict]) -> int:
     return sum(r["amount_cents"] for r in rows if r["amount_cents"] > 0)
 
 
+# AMEX rows are listed in document order: credits section first, then charges.
+# "mon" is per-row because the cut cycle (15th..14th) spans two months.
+AMEX_STATEMENTS: list[dict] = [
+    {
+        "id": "amex_2026_06",
+        "filename": "amex_2026_06.pdf",
+        "last4": "0005",
+        "card_display": "XXXX-XXXXXX-X0005",
+        "period": ("2026-05-15", "2026-06-14"),
+        "period_display": ("15/MAY/2026", "14/JUN/2026"),
+        "cut_display": "14/JUN/2026",
+        "saldo_anterior_cents": 1234567,
+        # Page 2 starts mid-charges with NO banner and NO column header — the
+        # truncation trap. Index counts charge rows only.
+        "charges_page_break_after": 16,
+        "credits": [
+            {"day": 20, "mon": 5, "desc1": "BONIFICACION CASHBACK", "amount_cents": 15000},
+            {"day": 8, "mon": 6, "desc1": "PAGO RECIBIDO GRACIAS", "amount_cents": 800000},
+        ],
+        "charges": [
+            {"day": 15, "mon": 5, "desc1": "AMAZON MX MARKETPLACE", "amount_cents": -45999},
+            {"day": 16, "mon": 5, "desc1": "UBER EATS CDMX", "amount_cents": -23450},
+            {"day": 17, "mon": 5, "desc1": "OXXO PLAZA UNIVERSIDAD", "amount_cents": -8900},
+            {"day": 18, "mon": 5, "desc1": "MERCADO LIBRE MX", "amount_cents": -129900},
+            {"day": 19, "mon": 5, "desc1": "NETFLIX COM", "amount_cents": -21900},
+            {"day": 20, "mon": 5, "desc1": "RESTAURANTE PUJOL POLANCO", "amount_cents": -385000},
+            {"day": 21, "mon": 5, "desc1": "APPLE COM BILL", "amount_cents": -12900},
+            {"day": 22, "mon": 5, "desc1": "VIPS INSURGENTES", "amount_cents": -28750},
+            {"day": 23, "mon": 5, "desc1": "AEROMEXICO BOLETO 1392788",
+             "desc2": "VUELO MEX CUN CLASE N", "amount_cents": -589900},
+            {"day": 24, "mon": 5, "desc1": "SANBORNS CAFE MADERO", "amount_cents": -19850},
+            {"day": 25, "mon": 5, "desc1": "LIVERPOOL POLANCO", "amount_cents": -234567},
+            {"day": 26, "mon": 5, "desc1": "UBER TRIP CDMX", "amount_cents": -8765},
+            {"day": 27, "mon": 5, "desc1": "RAPPI PRO MX", "amount_cents": -9900},
+            {"day": 28, "mon": 5, "desc1": "FARMACIA GUADALAJARA", "amount_cents": -15678},
+            {"day": 29, "mon": 5, "desc1": "CINEPOLIS VIP SATELITE", "amount_cents": -56000},
+            {"day": 30, "mon": 5, "desc1": "WALMART EXPRESS POLANCO", "amount_cents": -87654},
+            {"day": 31, "mon": 5, "desc1": "SPOTIFY PREMIUM FAMILIAR", "amount_cents": -19900},
+            {"day": 1, "mon": 6, "desc1": "GOOGLE ONE STORAGE", "amount_cents": -4900},
+            {"day": 2, "mon": 6, "desc1": "AIRBNB HMYRSJ ESTANCIA",
+             "desc2": "CDMX MEXICO", "amount_cents": -345678},
+            {"day": 3, "mon": 6, "desc1": "COSTCO WHOLESALE SATELITE", "amount_cents": -198765},
+            {"day": 4, "mon": 6, "desc1": "GASOLINERA SHELL ANZURES", "amount_cents": -95000},
+            {"day": 5, "mon": 6, "desc1": "EL PALACIO DE HIERRO DURANGO", "amount_cents": -156789},
+            {"day": 6, "mon": 6, "desc1": "CHILIS REFORMA 222", "amount_cents": -43210},
+            {"day": 7, "mon": 6, "desc1": "AMAZON PRIME MX", "amount_cents": -9900},
+            {"day": 9, "mon": 6, "desc1": "LA CASA DE TONO CONDESA", "amount_cents": -28900},
+            {"day": 10, "mon": 6, "desc1": "PEMEX 10432 VIADUCTO", "amount_cents": -80000},
+            {"day": 11, "mon": 6, "desc1": "STARBUCKS COFFEE ROMA", "amount_cents": -9850},
+            {"day": 12, "mon": 6, "desc1": "SEARS PLAZA UNIVERSIDAD", "amount_cents": -67890},
+        ],
+        "expected_cargos_cents": 2739895,   # $27,398.95
+        "expected_pagos_cents": 815000,     # $8,150.00
+    },
+    {
+        "id": "amex_2026_07",
+        "filename": "amex_2026_07.pdf",
+        "last4": "0005",
+        "card_display": "XXXX-XXXXXX-X0005",
+        "period": ("2026-06-15", "2026-07-14"),
+        "period_display": ("15/JUN/2026", "14/JUL/2026"),
+        "cut_display": "14/JUL/2026",
+        "saldo_anterior_cents": 3159462,
+        "charges_page_break_after": None,
+        "credits": [
+            {"day": 8, "mon": 7, "desc1": "PAGO RECIBIDO GRACIAS", "amount_cents": 950000},
+        ],
+        "charges": [
+            {"day": 16, "mon": 6, "desc1": "AMAZON MX MARKETPLACE", "amount_cents": -78900},
+            {"day": 18, "mon": 6, "desc1": "UBER TRIP CDMX", "amount_cents": -12340},
+            {"day": 20, "mon": 6, "desc1": "MERCADO LIBRE MX", "amount_cents": -45600},
+            {"day": 22, "mon": 6, "desc1": "NETFLIX COM", "amount_cents": -21900},
+            {"day": 24, "mon": 6, "desc1": "RESTAURANTE CONTRAMAR", "amount_cents": -156000},
+            {"day": 26, "mon": 6, "desc1": "APPLE COM BILL", "amount_cents": -12900},
+            {"day": 28, "mon": 6, "desc1": "SUPERAMA POLANCO", "amount_cents": -65432},
+            {"day": 30, "mon": 6, "desc1": "DIDI FOOD MX", "amount_cents": -18700},
+            {"day": 2, "mon": 7, "desc1": "VOLARIS BOLETO 7788", "amount_cents": -234500},
+            {"day": 4, "mon": 7, "desc1": "FARMACIAS BENAVIDES CENTRO", "amount_cents": -8760},
+            {"day": 6, "mon": 7, "desc1": "CINEMEX PLATINO ANTARA", "amount_cents": -52000},
+            {"day": 10, "mon": 7, "desc1": "TELCEL PAGO FACTURA", "amount_cents": -68900},
+        ],
+        "expected_cargos_cents": 775932,    # $7,759.32
+        "expected_pagos_cents": 950000,     # $9,500.00
+    },
+]
+
 SANTANDER_STATEMENTS: list[dict] = [
     {
         "id": "santander_2026_06",
