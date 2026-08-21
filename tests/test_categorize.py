@@ -77,7 +77,7 @@ def test_bad_user_regex_never_breaks_matching(db: sqlite3.Connection) -> None:
     assert resolve(db, "OXXO SUC CONDESA CDMX") == "Alimentos y súper"
 
 
-def test_ingest_categorizes_everything(db: sqlite3.Connection) -> None:
+def test_ingest_categorizes_everything(db: sqlite3.Connection, fake_claude) -> None:
     ingest_pdf(db, FIXTURES / "santander_2026_06.pdf")
     nulls = db.execute(
         "SELECT count(*) c FROM transactions WHERE category_id IS NULL"

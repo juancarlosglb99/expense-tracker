@@ -32,11 +32,10 @@ rm -rf "$VDIR"
 mkdir -p "$GASTOS_INBOX"
 .venv/bin/python -c "from api.db import open_db; con = open_db(); print('tables:', len(con.execute(\"select name from sqlite_master where type='table'\").fetchall())); con.close()"
 
-say "2/7 ingest fixture statements"
-cp tests/fixtures/*.pdf "$GASTOS_INBOX/"
-INGEST_OUT=$(.venv/bin/python -m ingest.cli "$GASTOS_INBOX")
-echo "$INGEST_OUT"
-[ "$(echo "$INGEST_OUT" | grep -c '^imported')" -eq 4 ] || { echo "expected 4 imported statements"; exit 1; }
+say "2/7 seed sample statement data (deterministic — no LLM calls in verify)"
+SEED_OUT=$(.venv/bin/python scripts/seed_demo.py)
+echo "$SEED_OUT"
+echo "$SEED_OUT" | grep -q "transactions: 83" || { echo "expected 83 seeded transactions"; exit 1; }
 
 say "3/7 start API :8000"
 .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 &

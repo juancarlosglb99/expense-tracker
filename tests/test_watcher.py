@@ -36,7 +36,7 @@ def statement_count(db_path: Path) -> int:
         con.close()
 
 
-def test_watcher_auto_ingests_dropped_pdf(tmp_path: Path) -> None:
+def test_watcher_auto_ingests_dropped_pdf(tmp_path: Path, fake_claude) -> None:
     inbox = tmp_path / "inbox"
     inbox.mkdir()
     db_path = tmp_path / "w.db"

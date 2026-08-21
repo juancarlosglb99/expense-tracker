@@ -22,3 +22,12 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] 18. Playwright smoke for 5 pages
 - [x] 19. make verify end to end, fix everything it surfaces
 - [x] 20. README final, DECISIONS.md tidy, final commit, create DONE
+
+## Migration: CLI-based LLM extraction (2026-08-21, post-DONE follow-up)
+
+- [x] M1. Gate: `claude` on PATH (v2.1.238) + live `-p` probe OK
+- [x] M2. `ingest/llm.py` (subprocess wrapper, JSON validation, haiku→haiku+diff→sonnet ladder), migration 003 `extractions` cache
+- [x] M3. Pipeline/emails rewired (import_statement split, batched email extraction ≤20, LLM categorize pass in CLI)
+- [x] M4. Regex parsers + synthetic-fixture tests deleted; replaced with mocked-subprocess unit tests, mocked-seam integration tests, and real-PDF reconciliation tests (skip while inbox/pdf is empty)
+- [x] M5. Live proof: 4/4 sample statements reconciled to the cent via real CLI (haiku first attempt); re-ingest pure no-op
+- [x] M6. `make ingest` (inbox empty → no-op) + `make verify` exit 0 (80 pytest + seeded data + 11 endpoint asserts + 6 Playwright)

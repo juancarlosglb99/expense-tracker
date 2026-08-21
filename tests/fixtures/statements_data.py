@@ -12,6 +12,63 @@ def full_desc(row: dict) -> str:
     return row["desc1"] + (" " + d2 if d2 else "")
 
 
+def spec_bank(spec: dict) -> str:
+    return "santander" if "rows" in spec else "amex"
+
+
+def spec_rows(spec: dict) -> list[tuple[str, str, int]]:
+    """(iso_date, full_description, signed_cents) in document order."""
+    if "rows" in spec:  # santander: one calendar month, day-only rows
+        year_month = spec["period"][0][:7]
+        return [
+            (f"{year_month}-{r['day']:02d}", full_desc(r), r["amount_cents"])
+            for r in spec["rows"]
+        ]
+    year = int(spec["period"][0][:4])  # amex cut cycle: per-row month
+    return [
+        (f"{year:04d}-{r['mon']:02d}-{r['day']:02d}", full_desc(r), r["amount_cents"])
+        for r in spec["credits"] + spec["charges"]
+    ]
+
+
+def to_extraction_json(spec: dict) -> dict:
+    """The exact JSON a perfect LLM extraction of this fixture would return."""
+    rows = spec_rows(spec)
+    cargos = -sum(c for _, _, c in rows if c < 0)
+    abonos = sum(c for _, _, c in rows if c > 0)
+    return {
+        "bank": spec_bank(spec),
+        "last4": spec["last4"],
+        "period_start": spec["period"][0],
+        "period_end": spec["period"][1],
+        "printed_totals": {"cargos": cargos / 100.0, "abonos": abonos / 100.0},
+        "transactions": [
+            {"date": d, "description": desc, "amount": c / 100.0}
+            for d, desc, c in rows
+        ],
+    }
+
+
+def to_parsed_statement(spec: dict):
+    """Build a ParsedStatement directly from ground truth (for the demo seed)."""
+    from ingest.common import ParsedStatement, ParsedTransaction
+
+    rows = spec_rows(spec)
+    return ParsedStatement(
+        bank=spec_bank(spec),
+        kind="debit" if spec_bank(spec) == "santander" else "credit",
+        last4=spec["last4"],
+        period_start=spec["period"][0],
+        period_end=spec["period"][1],
+        transactions=[
+            ParsedTransaction(date=d, description=desc, amount_cents=c)
+            for d, desc, c in rows
+        ],
+        printed_charges_cents=-sum(c for _, _, c in rows if c < 0),
+        printed_credits_cents=sum(c for _, _, c in rows if c > 0),
+    )
+
+
 def sum_negative(rows: list[dict]) -> int:
     return -sum(r["amount_cents"] for r in rows if r["amount_cents"] < 0)
 

@@ -22,3 +22,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T17:08:04Z | task 19 make verify | `make verify; echo $?` | OK (exit 0: 85 pytest + fresh DB + 4 ingests + 11 endpoint asserts + 6 playwright + teardown)
 - 2026-08-21T17:09:46Z | task 20 README + DECISIONS tidy + DONE | `make verify -> VERIFY OK exit 0; git ls-files secrets check` | OK (all 20 tasks checked, DONE created)
 - 2026-08-21T17:54:01Z | LLM-extraction migration | `.env check: ANTHROPIC_API_KEY absent; inbox/pdf empty` | BLOCKED per instruction's gate (BLOCKED.md §1 updated with unblock steps + full spec; no code changed; make test still green)
+- 2026-08-21T18:15:31Z | migration: CLI LLM extraction | `pytest -q (80 passed, real-pdf skip); live ingest 4/4 reconciled via claude haiku; make verify exit 0` | OK (regex parsers deleted, ladder+cache in place)

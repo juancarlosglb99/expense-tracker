@@ -16,7 +16,7 @@ def ingest_june(db: sqlite3.Connection) -> None:
     ingest_pdf(db, FIXTURES / "amex_2026_06.pdf")
 
 
-def test_both_payment_legs_are_flagged(db: sqlite3.Connection) -> None:
+def test_both_payment_legs_are_flagged(db: sqlite3.Connection, fake_claude) -> None:
     ingest_june(db)
     tid = transfer_category_id(db)
     santander_leg = db.execute(
@@ -29,7 +29,7 @@ def test_both_payment_legs_are_flagged(db: sqlite3.Connection) -> None:
     assert amex_leg["category_id"] == tid
 
 
-def test_pairing_flags_legs_rules_missed(db: sqlite3.Connection) -> None:
+def test_pairing_flags_legs_rules_missed(db: sqlite3.Connection, fake_claude) -> None:
     """A payment whose wording matches no seed rule still gets flagged when its
     opposite leg pairs with it."""
     ingest_june(db)
@@ -56,7 +56,7 @@ def test_pairing_flags_legs_rules_missed(db: sqlite3.Connection) -> None:
     assert all(r["category_id"] == tid for r in rows)
 
 
-def test_unrelated_equal_amounts_are_not_flagged(db: sqlite3.Connection) -> None:
+def test_unrelated_equal_amounts_are_not_flagged(db: sqlite3.Connection, fake_claude) -> None:
     """Equal amounts across accounts with no transfer hint stay untouched."""
     ingest_june(db)
     santander = db.execute(
@@ -95,14 +95,14 @@ def june_expected_spend_cents() -> int:
     return santander_neg - 800000 + amex_june_charges
 
 
-def test_spend_totals_exclude_internal_transfers(db: sqlite3.Connection) -> None:
+def test_spend_totals_exclude_internal_transfers(db: sqlite3.Connection, fake_claude) -> None:
     ingest_june(db)
     expected = june_expected_spend_cents()
     assert expected == 2753205  # $27,532.05, hand-pinned
     assert month_spend_cents(db, "2026-06") == expected
 
 
-def test_income_totals_exclude_the_amex_leg(db: sqlite3.Connection) -> None:
+def test_income_totals_exclude_the_amex_leg(db: sqlite3.Connection, fake_claude) -> None:
     ingest_june(db)
     # June income: Santander NOMINA 18,500.00 + SPEI RECIBIDO 2,350.00.
     # The +8,000.00 PAGO RECIBIDO leg must NOT count as income.

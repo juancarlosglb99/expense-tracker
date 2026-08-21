@@ -1,21 +1,21 @@
-"""Bank notification email parsing (Santander + AMEX, one email per transaction).
+"""Bank notification email ingestion (Santander + AMEX, one email per transaction).
 
-Each bank has a small list of PATTERNS (regex + sign + description template)
-matched against the accent-stripped, whitespace-collapsed body text. When a real
-template drifts from these fixtures, the fix is one regex here — run
-tests/test_emails.py to confirm.
+MIME decoding and DB semantics live here; the actual field extraction is done by
+the local Claude Code CLI in ingest/llm.py (batched up to 20 emails per call,
+cached per email sha256). Sender-domain filtering stays as a cheap pre-filter so
+unrelated mail is never sent for extraction.
 """
 from __future__ import annotations
 
 import email
 import email.policy
-import re
 import sqlite3
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
+from ingest import llm
 from ingest.categorize import categorize, load_rules
-from ingest.common import cents, clean_description, strip_accents
+from ingest.common import bytes_sha256, clean_description
 from ingest.pipeline import insert_transaction, upsert_account
 from ingest.transfers import detect_internal_transfers
 
@@ -34,63 +34,6 @@ class ParsedEmailTxn:
     date: str          # ISO
     description: str
     amount_cents: int  # signed
-
-
-@dataclass
-class EmailPattern:
-    regex: re.Pattern
-    sign: int
-    describe: str  # format template using regex group names
-
-
-def _p(pattern: str, sign: int, describe: str) -> EmailPattern:
-    return EmailPattern(re.compile(pattern, re.IGNORECASE), sign, describe)
-
-AMOUNT = r"\$\s*(?P<amount>[\d,]+\.\d{2})"
-LAST4 = r"terminacion\s*(?P<last4>\d{4})"
-DATE = r"(?P<date>\d{2}/\d{2}/\d{4})"
-
-PATTERNS: dict[str, list[EmailPattern]] = {
-    "santander": [
-        _p(
-            rf"Compra realizada por {AMOUNT} en (?P<merchant>.+?) con su tarjeta(?: de debito)? {LAST4} el {DATE}",
-            -1,
-            "{merchant}",
-        ),
-        _p(
-            rf"Cargo por {AMOUNT} por (?P<merchant>.+?) en su cuenta {LAST4} el {DATE}",
-            -1,
-            "{merchant}",
-        ),
-        _p(
-            rf"transferencia SPEI por {AMOUNT} de (?P<merchant>.+?) en su cuenta {LAST4} el {DATE}",
-            +1,
-            "SPEI RECIBIDO {merchant}",
-        ),
-        _p(
-            rf"Retiro en cajero por {AMOUNT} con su tarjeta {LAST4} el {DATE}",
-            -1,
-            "RETIRO CAJERO",
-        ),
-    ],
-    "amex": [
-        _p(
-            rf"cargo por {AMOUNT} en (?P<merchant>.+?) con su Tarjeta American Express {LAST4} el {DATE}",
-            -1,
-            "{merchant}",
-        ),
-        _p(
-            rf"Compra realizada: (?P<merchant>.+?) por {AMOUNT}\. Tarjeta {LAST4}\. Fecha:? {DATE}",
-            -1,
-            "{merchant}",
-        ),
-        _p(
-            rf"Hemos recibido su pago por {AMOUNT}\. Tarjeta {LAST4}\. Fecha:? {DATE}",
-            +1,
-            "PAGO RECIBIDO GRACIAS",
-        ),
-    ],
-}
 
 
 class _TextExtractor(HTMLParser):
@@ -130,31 +73,38 @@ def message_text(msg: email.message.Message) -> str:
     return " ".join(parts)
 
 
-def _iso_from_dmy(dmy: str) -> str:
-    day, mon, year = dmy.split("/")
-    return f"{year}-{mon}-{day}"
-
-
-def parse_email_bytes(raw: bytes) -> ParsedEmailTxn | None:
+def decode_for_extraction(raw: bytes) -> tuple[str | None, str]:
+    """(bank-from-sender or None, 'Subject: ...\\n<body text>') for one raw email."""
     msg = email.message_from_bytes(raw, policy=email.policy.default)
     bank = bank_from_sender(msg.get("From", ""))
-    if bank is None:
-        return None
-    text = strip_accents(" ".join(message_text(msg).split()))
-    for pattern in PATTERNS[bank]:
-        match = pattern.regex.search(text)
-        if not match:
+    body = " ".join(message_text(msg).split())
+    return bank, f"From: {msg.get('From', '')}\nSubject: {msg.get('Subject', '')}\n{body}"
+
+
+def extract_email_txns(
+    con: sqlite3.Connection, raw_messages: list[bytes]
+) -> list[ParsedEmailTxn | None]:
+    """Extract transactions from raw emails via the CLI (aligned 1:1 with input).
+
+    Emails whose sender is not a known bank domain are never sent for extraction
+    and map to None.
+    """
+    decoded: list[tuple[str, str] | None] = []
+    for raw in raw_messages:
+        bank, text = decode_for_extraction(raw)
+        decoded.append((bytes_sha256(raw), text) if bank else None)
+
+    to_extract = [item for item in decoded if item is not None]
+    results = llm.extract_emails(con, to_extract) if to_extract else {}
+
+    out: list[ParsedEmailTxn | None] = []
+    for item in decoded:
+        if item is None:
+            out.append(None)
             continue
-        groups = match.groupdict()
-        description = pattern.describe.format(**groups).strip()
-        return ParsedEmailTxn(
-            bank=bank,
-            last4=groups["last4"],
-            date=_iso_from_dmy(groups["date"]),
-            description=description,
-            amount_cents=pattern.sign * cents(groups["amount"]),
-        )
-    return None
+        norm = results.get(item[0])
+        out.append(ParsedEmailTxn(**norm) if norm else None)
+    return out
 
 
 def ingest_email_txn(con: sqlite3.Connection, txn: ParsedEmailTxn) -> str:
@@ -201,12 +151,13 @@ def sync_cycle(con: sqlite3.Connection, fetch_fn) -> dict:
     stats = {"fetched": 0, "inserted": 0, "skipped": 0, "unparsed": 0}
     for account, domains in SENDER_DOMAINS.items():
         last_uid = cursor_get(con, account)
-        messages = fetch_fn(domains, last_uid)
-        max_uid = last_uid
-        for uid, raw in sorted(messages, key=lambda pair: pair[0]):
+        messages = sorted(fetch_fn(domains, last_uid), key=lambda pair: pair[0])
+        if not messages:
+            continue
+        max_uid = max(uid for uid, _ in messages)
+        txns = extract_email_txns(con, [raw for _, raw in messages])
+        for (_uid, _raw), txn in zip(messages, txns):
             stats["fetched"] += 1
-            max_uid = max(max_uid, uid)
-            txn = parse_email_bytes(raw)
             if txn is None or txn.bank != account:
                 stats["unparsed"] += 1
                 continue

@@ -57,18 +57,35 @@ Ambiguities resolved autonomously during the build (all 2026-08-21).
   templates are encoded as one regex per notification type in `ingest/emails.py` — a real-template
   drift is a 5-minute fix validated by `tests/test_emails.py`.
 
-## LLM-extraction migration (requested 2026-08-21, blocked)
+## LLM-extraction migration (2026-08-21, executed)
 
-- The request to replace the deterministic parsers with Claude API extraction carries its own
-  gate — "Read `.env` for `ANTHROPIC_API_KEY`; if missing, write `BLOCKED.md` and stop" — and the
-  key is missing (no `.env` exists; the only ANTHROPIC-named process variable is the harness's
-  `ANTHROPIC_BASE_URL` proxy setting, not a credential, and session infrastructure credentials
-  would be wrong to adopt into the app anyway). Stopped per the gate with **zero code changes**:
-  deleting a verified parser suite and replacing it with extraction code that cannot be executed
-  even once (the mandated reconcile→retry→escalate loop needs live API calls, and `inbox/pdf/` is
-  also empty so there are no real statements to reconcile) would have destroyed a green build for
-  an unverifiable one. Full migration spec preserved in `BLOCKED.md` §1; both requested model IDs
-  (`claude-haiku-4-5`, `claude-sonnet-4-6`) verified as current.
+- The earlier SDK/API-key variant of this request stopped at its own credential gate; the revised
+  instruction routes extraction through the **local Claude Code CLI** (`claude -p … --output-format
+  json`), no SDK and no API key, gated only on `claude` being on PATH (it is, v2.1.238, and a live
+  probe succeeded) — so the migration executed. Regex parsers (`santander.py`, `amex.py`,
+  `detect.py`, `pdftext.py`, email PATTERNS) and their synthetic-fixture tests are deleted;
+  `ingest/llm.py` owns extraction with the mandated ladder (haiku → haiku with the exact cent
+  discrepancy appended → sonnet → refuse and log the diff) and the `extractions(sha256 PRIMARY
+  KEY, model, json, created_at)` cache, so no input is processed twice per database.
+- **`--max-turns 3` for PDFs, not the requested 1:** reading a PDF is a Read-tool round-trip
+  (assistant → tool → assistant); probed empirically, a 1-turn call dies with `error_max_turns`
+  before producing any result. Email batches (≤20, text inline, no tool) keep `--max-turns 1`.
+- **Live validation:** all four sample statements extracted and reconciled to the cent on haiku's
+  FIRST attempt (~$0.03, ~25 s each); re-ingest is a 79 ms duplicate no-op with zero CLI calls.
+  The LLM categorization pass over Sin categoría rows ran live and returned null for all three
+  ambiguous merchants (ATM cash withdrawals, a rent SPEI) — conservative by design; nulls stay
+  Sin categoría for the one-click UI flow.
+- **`make verify` stays deterministic and CLI-free:** it seeds the sample statements' ground-truth
+  rows via `scripts/seed_demo.py` (statement sha256 = the real sha of the matching sample PDF, so
+  the Playwright duplicate-upload test short-circuits before any extraction). Live extraction is
+  covered by `tests/test_real_pdfs.py` (skips until `inbox/pdf/` has real statements) and was
+  proven manually end-to-end. Unit tests mock `subprocess.run` for the validation/ladder contract;
+  integration tests mock at the `run_claude` seam with ground truth from `statements_data.py`.
+- The sample PDFs + generator stay in `tests/fixtures/` as demo/seed assets (drop one into
+  `inbox/pdf/` to watch the live pipeline work); `pdfplumber` left the runtime dependencies.
+- Bugfix surfaced by the new tests: `ReconciliationError` now subclasses `ParseError` so a
+  refused import surfaces as an error result instead of an unhandled exception (latent since v1 —
+  the old parsers' tests never exercised a reconciliation failure through the pipeline).
 
 ## Infra
 
