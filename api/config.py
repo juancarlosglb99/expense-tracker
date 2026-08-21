@@ -41,6 +41,14 @@ def watcher_enabled() -> bool:
     return os.environ.get("GASTOS_WATCHER", "1") != "0"
 
 
+def email_poller_enabled() -> bool:
+    return os.environ.get("GASTOS_EMAIL", "1") != "0"
+
+
+def email_poll_interval() -> float:
+    return float(os.environ.get("GASTOS_EMAIL_INTERVAL", "60"))
+
+
 def watch_interval() -> float:
     return float(os.environ.get("GASTOS_WATCH_INTERVAL", "2"))
 

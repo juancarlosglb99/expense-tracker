@@ -25,15 +25,23 @@ async def lifespan(_app: FastAPI):
     from api import config
     from api.watcher import InboxWatcher
 
+    from api.email_poller import EmailPoller
+
     con = open_db()
     con.close()
     watcher = None
+    poller = None
     if config.watcher_enabled():
         watcher = InboxWatcher(inbox_path(), interval=config.watch_interval())
         watcher.start()
+    if config.email_poller_enabled():
+        poller = EmailPoller(interval=config.email_poll_interval())
+        poller.start()
     yield
     if watcher:
         watcher.stop()
+    if poller:
+        poller.stop()
 
 
 app = FastAPI(title="Gastos API", lifespan=lifespan)

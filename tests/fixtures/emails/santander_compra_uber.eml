@@ -1,0 +1,16 @@
+From: Santander Alertas <alertas@santander.com.mx>
+To: jc@example.com
+Subject: Compra realizada
+Date: Sun, 16 Aug 2026 09:12:44 -0600
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html>
+  <body>
+    <table><tr><td>
+      <p>Estimado cliente:</p>
+      <p><b>Compra realizada</b> por <b>$187.90</b> en <b>UBER TRIP CDMX</b> con su tarjeta de d&eacute;bito terminaci&oacute;n <b>4567</b> el 16/08/2026 a las 09:12 h.</p>
+      <p>Banco Santander M&eacute;xico</p>
+    </td></tr></table>
+  </body>
+</html>

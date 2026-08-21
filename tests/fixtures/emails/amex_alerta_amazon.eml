@@ -1,0 +1,16 @@
+From: Alertas American Express <alertas@americanexpress.com.mx>
+To: jc@example.com
+Subject: Alerta de cargo
+Date: Sun, 16 Aug 2026 13:22:10 -0600
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html>
+  <body>
+    <div>
+      <p>Estimado Tarjetahabiente:</p>
+      <p>Se ha realizado un cargo por <strong>$1,299.00</strong> en <strong>AMAZON MX MARKETPLACE</strong> con su Tarjeta American Express terminaci&oacute;n <strong>0005</strong> el 16/08/2026.</p>
+      <p>American Express M&eacute;xico</p>
+    </div>
+  </body>
+</html>

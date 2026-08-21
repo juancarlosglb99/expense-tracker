@@ -99,6 +99,24 @@ def insert_transaction(
     if existing:
         return "skipped"
 
+    if source == "email":
+        # Reverse guard: the statement already imported this movement — an
+        # email arriving late (or a cursor replay) must not double count.
+        d = date_type.fromisoformat(date)
+        pdf_twin = con.execute(
+            "SELECT 1 FROM transactions"
+            " WHERE account_id=? AND source='pdf' AND date BETWEEN ? AND ?"
+            " AND CAST(round(amount*100) AS INTEGER) = ? LIMIT 1",
+            (
+                account_id,
+                (d - timedelta(days=2)).isoformat(),
+                (d + timedelta(days=2)).isoformat(),
+                amount_cents,
+            ),
+        ).fetchone()
+        if pdf_twin:
+            return "skipped"
+
     if source == "pdf":
         twin = _find_email_twin(con, account_id, date, amount_cents)
         if twin:

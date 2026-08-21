@@ -1,0 +1,14 @@
+From: Santander Notificaciones <notificaciones@santander.com.mx>
+To: jc@example.com
+Subject: Ha recibido una transferencia
+Date: Tue, 18 Aug 2026 11:45:20 -0600
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html>
+  <body>
+    <p>Estimado cliente:</p>
+    <p>Ha recibido una transferencia SPEI por <b>$2,500.00</b> de <b>MARIA LOPEZ HERNANDEZ</b> en su cuenta terminaci&oacute;n <b>4567</b> el 18/08/2026.</p>
+    <p>Banco Santander M&eacute;xico</p>
+  </body>
+</html>

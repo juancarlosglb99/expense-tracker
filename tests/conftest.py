@@ -25,5 +25,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("GASTOS_DB", str(tmp_path / "api.db"))
     monkeypatch.setenv("GASTOS_INBOX", str(tmp_path / "inbox"))
     monkeypatch.setenv("GASTOS_WATCHER", "0")  # watcher has its own tests
+    monkeypatch.setenv("GASTOS_EMAIL", "0")    # poller has its own tests
     with TestClient(app) as test_client:
         yield test_client
