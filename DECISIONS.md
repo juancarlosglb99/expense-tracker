@@ -57,6 +57,19 @@ Ambiguities resolved autonomously during the build (all 2026-08-21).
   templates are encoded as one regex per notification type in `ingest/emails.py` — a real-template
   drift is a 5-minute fix validated by `tests/test_emails.py`.
 
+## LLM-extraction migration (requested 2026-08-21, blocked)
+
+- The request to replace the deterministic parsers with Claude API extraction carries its own
+  gate — "Read `.env` for `ANTHROPIC_API_KEY`; if missing, write `BLOCKED.md` and stop" — and the
+  key is missing (no `.env` exists; the only ANTHROPIC-named process variable is the harness's
+  `ANTHROPIC_BASE_URL` proxy setting, not a credential, and session infrastructure credentials
+  would be wrong to adopt into the app anyway). Stopped per the gate with **zero code changes**:
+  deleting a verified parser suite and replacing it with extraction code that cannot be executed
+  even once (the mandated reconcile→retry→escalate loop needs live API calls, and `inbox/pdf/` is
+  also empty so there are no real statements to reconcile) would have destroyed a green build for
+  an unverifiable one. Full migration spec preserved in `BLOCKED.md` §1; both requested model IDs
+  (`claude-haiku-4-5`, `claude-sonnet-4-6`) verified as current.
+
 ## Infra
 
 - **Inbox watcher is a stdlib polling thread** (2 s) instead of watchdog: zero dependencies, works

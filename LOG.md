@@ -21,3 +21,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T17:05:49Z | task 18 playwright smoke | `npx playwright test` | OK (6 passed 8.3s: 5 pages render, non-zero total, inline edit persists after reload, duplicate upload)
 - 2026-08-21T17:08:04Z | task 19 make verify | `make verify; echo $?` | OK (exit 0: 85 pytest + fresh DB + 4 ingests + 11 endpoint asserts + 6 playwright + teardown)
 - 2026-08-21T17:09:46Z | task 20 README + DECISIONS tidy + DONE | `make verify -> VERIFY OK exit 0; git ls-files secrets check` | OK (all 20 tasks checked, DONE created)
+- 2026-08-21T17:54:01Z | LLM-extraction migration | `.env check: ANTHROPIC_API_KEY absent; inbox/pdf empty` | BLOCKED per instruction's gate (BLOCKED.md §1 updated with unblock steps + full spec; no code changed; make test still green)
