@@ -31,3 +31,11 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] M4. Regex parsers + synthetic-fixture tests deleted; replaced with mocked-subprocess unit tests, mocked-seam integration tests, and real-PDF reconciliation tests (skip while inbox/pdf is empty)
 - [x] M5. Live proof: 4/4 sample statements reconciled to the cent via real CLI (haiku first attempt); re-ingest pure no-op
 - [x] M6. `make ingest` (inbox empty → no-op) + `make verify` exit 0 (80 pytest + seeded data + 11 endpoint asserts + 6 Playwright)
+
+## Zero-terminal macOS packaging (2026-08-21, post-DONE follow-up)
+
+- [x] Z1. `make build` + API serves web/dist at / on :8000 (SPA fallback, /api precedence, traversal-safe); 5 new tests
+- [x] Z2. `GASTOS_INBOX` configurable, default `~/Documents/Gastos/inbox`, auto-created
+- [x] Z3. `scripts/install-mac.sh` (launchd agent lat.gastos with KeepAlive + user PATH, Gastos.app via osacompile, self-verifying) + portable `--check`
+- [x] Z4. Verification in this Linux container: `--check` green; dashboard live in Chromium at :8000 with data + deep links; `make verify` exit 0 now against the production server (85 pytest)
+- [ ] Z5. HUMAN (macOS): run `./scripts/install-mac.sh` once — script self-confirms agent + app (see BLOCKED.md §0)

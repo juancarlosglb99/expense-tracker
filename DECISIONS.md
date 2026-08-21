@@ -87,6 +87,30 @@ Ambiguities resolved autonomously during the build (all 2026-08-21).
   refused import surfaces as an error result instead of an unhandled exception (latent since v1 —
   the old parsers' tests never exercised a reconciliation failure through the pipeline).
 
+## Zero-terminal macOS packaging (2026-08-21)
+
+- **Single port in production:** `make build` produces `web/dist`; a catch-all route on the API
+  serves it at `/` (real files as-is, everything else falls back to `index.html` for React
+  Router; `/api/*` always wins and unknown API paths stay JSON 404; path traversal resolves back
+  inside dist). Vite (:5173) remains dev-only; `make verify` now runs its curls and the Playwright
+  smoke against the production server on :8000 — the exact path Gastos.app uses.
+- **Inbox default moved to `~/Documents/Gastos/inbox`** (configurable via `GASTOS_INBOX` in
+  `.env`, `~` expands, created automatically on first access) so daily use never touches the repo.
+- **`scripts/install-mac.sh`** builds, renders `~/Library/LaunchAgents/lat.gastos.plist`
+  (RunAtLoad + KeepAlive, logs under `data/`, and `EnvironmentVariables.PATH` = the installing
+  user's `$PATH` so the launchd agent finds the `claude` CLI), loads it via `launchctl bootstrap`
+  (with `load -w` fallback), waits for `/api/health`, compiles `/Applications/Gastos.app` with
+  `osacompile` (`open location "http://localhost:8000"`; falls back to `~/Applications` when
+  `/Applications` isn't writable) and opens it. Idempotent — re-run after `git pull`.
+- **This build ran in a Linux container, so the macOS-only half could not be executed here.**
+  Everything executable was executed: the full serving path was proven live in a real Chromium
+  (dashboard with data at `http://localhost:8000`, SPA deep links), and the installer has a
+  portable `--check` self-test (run here, green) that renders the plist and validates it with
+  `plistlib` (label, KeepAlive, PATH present) plus the app script. On Linux the installer refuses
+  with a clear message instead of half-installing. The one step left for the Mac —
+  `./scripts/install-mac.sh` — self-verifies: it waits for health, prints the agent state, and
+  opens the app (see BLOCKED.md).
+
 ## Infra
 
 - **Inbox watcher is a stdlib polling thread** (2 s) instead of watchdog: zero dependencies, works

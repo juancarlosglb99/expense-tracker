@@ -305,3 +305,36 @@ def sync_status(con: sqlite3.Connection = Depends(get_db)) -> dict:
     snapshot["uncategorized_count"] = queries.uncategorized_count(con)
     snapshot["data_version"] = queries.data_version(con)
     return snapshot
+
+
+# --- static dashboard (production: single port 8000) --------------------------
+# `make build` writes web/dist; this catch-all serves it — real files (hashed
+# assets, favicons) as-is, anything else falls back to index.html so React
+# Router owns /transacciones, /cuentas, etc. Registered last: /api/* routes
+# above always win, and unknown /api paths still 404 as JSON, never as HTML.
+
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+
+from api.config import ROOT  # noqa: E402
+
+WEB_DIST = ROOT / "web" / "dist"
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def spa(path: str):
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(404, "not found")
+    if not WEB_DIST.is_dir():
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": "dashboard bundle not built — run `make build` "
+                "(or use the Vite dev server on :5173 via `make dev`)"
+            },
+        )
+    if path:
+        candidate = (WEB_DIST / path).resolve()
+        # stay inside dist/ — no traversal via encoded segments
+        if candidate.is_file() and candidate.is_relative_to(WEB_DIST.resolve()):
+            return FileResponse(candidate)
+    return FileResponse(WEB_DIST / "index.html")

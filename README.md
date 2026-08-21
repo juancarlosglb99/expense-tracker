@@ -1,22 +1,23 @@
 # Gastos
 
 Dashboard local de gastos personales — Santander México (débito) + American Express México (crédito).
-Extracción de estados de cuenta PDF y alertas de Gmail con el CLI de Claude Code (sin SDK, sin API
-key); SQLite, FastAPI, React.
 
-## Setup
-
-Requisitos: Python 3.12, Node 20+, y Claude Code instalado y con sesión iniciada (`claude` en el PATH).
+## Instalación (una sola vez)
 
 ```sh
-make dev        # instala todo y arranca API :8000 + dashboard http://localhost:5173
+./scripts/install-mac.sh
 ```
 
-- Suelta tus PDFs en `inbox/pdf/` (o arrástralos a la página **Importar**); banco y movimientos se
-  extraen con `claude` (haiku → reintento con la discrepancia exacta → sonnet) y cada estado debe
-  cuadrar al centavo con sus totales impresos o el import se rechaza. Nada se procesa dos veces
-  (caché por sha256 + dedupe de estados y movimientos).
-- Gmail (opcional): `cp .env.example .env` + app password — pasos exactos en `BLOCKED.md`.
-- `make ingest` re-procesa el inbox; `make test` corre la suite (extracción simulada, sin CLI);
-  `make verify` valida todo end-to-end con datos de muestra deterministas
-  (Playwright: `cd web && npx playwright install chromium` si no tienes el Chromium preinstalado).
+Eso construye todo, deja el servidor corriendo en segundo plano (arranca al iniciar
+sesión y se reinicia solo) y crea **Gastos.app** en Aplicaciones.
+
+## Uso diario
+
+1. Abre **Gastos.app** (o http://localhost:8000).
+2. Sube tus estados de cuenta PDF en la página **Importar** — o suéltalos en
+   `~/Documents/Gastos/inbox` y se importan solos.
+
+Cada estado debe cuadrar al centavo con sus totales impresos o el import se rechaza;
+re-importar el mismo PDF nunca duplica nada. Requisitos: macOS con Node 20+,
+Python 3.12 (o `uv`) y Claude Code con sesión iniciada (`claude` en el PATH).
+Gmail opcional: pasos en `BLOCKED.md`.

@@ -24,7 +24,11 @@ trap cleanup EXIT INT TERM
 
 say() { printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
 
-say "0/7 unit + integration tests"
+say "0/7 build dashboard bundle"
+(cd web && npm run build) >/dev/null
+[ -f web/dist/index.html ] || { echo "web/dist missing after build"; exit 1; }
+
+say "0b/7 unit + integration tests"
 .venv/bin/pytest -q
 
 say "1/7 fresh DB + migrate"
@@ -47,15 +51,10 @@ for i in $(seq 1 60); do
 done
 echo "API up"
 
-say "4/7 start dashboard :5173"
-(cd web && npm run dev >/dev/null 2>&1) &
-WEB_PID=$!
-for i in $(seq 1 60); do
-  curl -sf http://127.0.0.1:5173/ >/dev/null 2>&1 && break
-  [ "$i" -eq 60 ] && { echo "vite never came up"; exit 1; }
-  sleep 0.5
-done
-echo "dashboard up"
+say "4/7 dashboard served by the API itself (single port — the daily-use path)"
+curl -sf http://127.0.0.1:8000/ | grep -q "<title>Gastos</title>" || { echo "/ does not serve the dashboard"; exit 1; }
+curl -sf http://127.0.0.1:8000/transacciones | grep -q "<title>Gastos</title>" || { echo "SPA fallback broken"; exit 1; }
+echo "dashboard up on :8000"
 
 say "5/7 curl every endpoint + assert counts"
 check() { # check <path> <python-expression over parsed json 'data'>
@@ -80,8 +79,8 @@ check "/api/accounts" "len(data) == 2 and {a['bank'] for a in data} == {'santand
 check "/api/statements" "len(data['statements']) == 4 and data['gaps'] == []"
 check "/api/sync/status" "data['email']['configured'] is False and data['watcher']['running'] is True"
 
-say "6/7 Playwright smoke (5 pages)"
-(cd web && npx playwright test)
+say "6/7 Playwright smoke (5 pages, against the production server on :8000)"
+(cd web && E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test)
 
 say "7/7 teardown"
 cleanup

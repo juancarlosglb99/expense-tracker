@@ -11,15 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from api.config import ROOT
+from api.config import inbox_path
 from ingest.llm import cli_available
 from ingest.pipeline import ingest_pdf
 
-INBOX = ROOT / "inbox" / "pdf"
-REAL_PDFS = sorted(INBOX.glob("*.pdf")) if INBOX.is_dir() else []
+INBOX = inbox_path()  # honors GASTOS_INBOX; defaults to ~/Documents/Gastos/inbox
+REAL_PDFS = sorted(INBOX.glob("*.pdf"))
 
 pytestmark = [
-    pytest.mark.skipif(not REAL_PDFS, reason="no real PDFs in inbox/pdf"),
+    pytest.mark.skipif(not REAL_PDFS, reason=f"no real PDFs in {INBOX}"),
     pytest.mark.skipif(not cli_available(), reason="claude CLI not on PATH"),
 ]
 

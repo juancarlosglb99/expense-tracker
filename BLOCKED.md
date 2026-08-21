@@ -1,5 +1,19 @@
 # Blocked — human action needed
 
+## 0. Run the installer once on the Mac
+
+This session runs in a Linux container, so the launchd/App half of the zero-terminal setup
+could only be validated, not executed (`install-mac.sh --check` green here; the served
+dashboard proven live in Chromium at http://localhost:8000). On the Mac, run:
+
+```sh
+./scripts/install-mac.sh
+```
+
+The script is self-verifying: it builds, loads the `lat.gastos` agent (login + KeepAlive,
+with your PATH so `claude` is found), waits for `/api/health`, prints the agent state, creates
+Gastos.app and opens the dashboard. If anything fails it points at `data/agent.err.log`.
+
 ## 1. Real statements wanted (live-path validation pending real templates)
 
 The LLM-extraction migration is DONE and validated live against the sample
