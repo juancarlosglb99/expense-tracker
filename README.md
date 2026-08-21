@@ -13,9 +13,11 @@ sesión y se reinicia solo) y crea **Gastos.app** en Aplicaciones.
 
 ## Uso diario
 
-1. Abre **Gastos.app** (o http://localhost:8000).
+1. Abre **Gastos.app** (o la URL que imprimió el instalador).
 2. Sube tus estados de cuenta PDF en la página **Importar** — o suéltalos en
    `~/Documents/Gastos/inbox` y se importan solos.
+3. **Análisis** desglosa tu gasto (tendencias, comercios, ritmo del mes) y en
+   **Presupuesto** fijas límites por categoría y tu meta de ahorro mensual.
 
 Cada estado debe cuadrar al centavo con sus totales impresos o el import se rechaza;
 re-importar el mismo PDF nunca duplica nada. Requisitos: macOS con Node 20+ y Claude Code con sesión iniciada (`claude` en el PATH);

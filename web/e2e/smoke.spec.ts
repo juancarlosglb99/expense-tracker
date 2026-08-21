@@ -65,6 +65,36 @@ test('inline category edit persists after reload', async ({ page }) => {
   ).toBeVisible()
 })
 
+test('Análisis renders KPIs and every chart', async ({ page }) => {
+  await page.goto('/analisis')
+  await expect(page.getByTestId('analytics-kpis')).toBeVisible()
+  await expect(page.getByTestId('chart-months').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('chart-net').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('chart-pace').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('top-merchants').locator('li').first()).toBeVisible()
+  await expect(page.getByTestId('weekday-chart').locator('li')).toHaveCount(7)
+  await expect(page.getByTestId('largest-list').locator('li').first()).toBeVisible()
+})
+
+test('Presupuesto sets a budget and a savings goal', async ({ page }) => {
+  await page.goto('/presupuesto')
+  await expect(page.getByTestId('budget-list')).toBeVisible()
+
+  const input = page.locator('[data-testid^="budget-input-"]').first()
+  await input.fill('5000')
+  await input.blur()
+  await expect(page.getByTestId('budget-totals-card')).toContainText('de $5,000.00')
+
+  await page.getByTestId('savings-goal-input').fill('10000')
+  await page.getByTestId('savings-goal-save').click()
+  await expect(page.getByTestId('savings-goal-card')).toContainText('de tu meta de $10,000.00')
+
+  // Persists across reload.
+  await page.reload()
+  await expect(page.getByTestId('budget-totals-card')).toContainText('de $5,000.00')
+  await expect(page.getByTestId('savings-goal-card')).toContainText('$10,000.00')
+})
+
 test('Categorías shows stacked chart and rule editor', async ({ page }) => {
   await page.goto('/categorias')
   await expect(page.getByTestId('stacked-chart').locator('svg')).toBeVisible()

@@ -78,6 +78,8 @@ check "/api/rules" "len(data) >= 60"
 check "/api/accounts" "len(data) == 2 and {a['bank'] for a in data} == {'santander','amex'}"
 check "/api/statements" "len(data['statements']) == 4 and data['gaps'] == []"
 check "/api/sync/status" "data['email']['configured'] is False and data['watcher']['running'] is True"
+check "/api/analytics" "len(data['months']) == 12 and any(m['month']=='2026-06' and m['spend_cents']==3164977 for m in data['months'])"
+check "/api/budgets" "data['month'] == '2026-07' and len(data['items']) >= 10 and data['savings_goal_cents'] is None"
 
 say "6/7 Playwright smoke (5 pages, against the production server on :8000)"
 (cd web && E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test)

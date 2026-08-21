@@ -121,6 +121,55 @@ export interface ImportResult {
   saved_as: string | null
 }
 
+export interface AnalyticsMonth {
+  month: string
+  label: string
+  spend_cents: number
+  income_cents: number
+  net_cents: number
+}
+
+export interface Analytics {
+  month: string
+  month_label: string
+  is_current_month: boolean
+  months: AnalyticsMonth[]
+  avg_monthly_spend_cents: number
+  savings_rate_pct: number | null
+  projected_month_spend_cents: number | null
+  pace: {
+    current: number[]
+    previous: number[]
+    current_label: string
+    previous_label: string
+    today_day: number | null
+  }
+  top_merchants: { merchant: string; count: number; total_cents: number }[]
+  largest: Txn[]
+  weekday_avg: { label: string; avg_spend_cents: number }[]
+  merchant_months: number
+}
+
+export interface BudgetItem {
+  category: CategoryRef
+  monthly_cents: number | null
+  spent_cents: number
+  avg3m_cents: number
+}
+
+export interface BudgetsOverview {
+  month: string
+  month_label: string
+  is_current_month: boolean
+  days_elapsed: number
+  days_in_month: number
+  savings_goal_cents: number | null
+  month_income_cents: number
+  month_spend_cents: number
+  items: BudgetItem[]
+  totals: { budget_cents: number; spent_budgeted_cents: number }
+}
+
 export interface TxnFilters {
   date_from?: string
   date_to?: string
@@ -191,6 +240,24 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    }),
+  analytics: (merchantMonths = 3) =>
+    request<Analytics>(`/api/analytics${qs({ merchant_months: merchantMonths })}`),
+  budgets: () => request<BudgetsOverview>('/api/budgets'),
+  putBudget: (categoryId: number, monthlyCents: number | null) =>
+    request<{ category_id: number; monthly_cents: number | null }>(
+      `/api/budgets/${categoryId}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthly_cents: monthlyCents }),
+      },
+    ),
+  putSavingsGoal: (monthlyCents: number | null) =>
+    request<{ savings_goal_cents: number | null }>('/api/settings/savings-goal', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ monthly_cents: monthlyCents }),
     }),
   accounts: () => request<Account[]>('/api/accounts'),
   statements: () => request<StatementsResponse>('/api/statements'),

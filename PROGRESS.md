@@ -39,3 +39,10 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] Z3. `scripts/install-mac.sh` (launchd agent lat.gastos with KeepAlive + user PATH, Gastos.app via osacompile, self-verifying) + portable `--check`
 - [x] Z4. Verification in this Linux container: `--check` green; dashboard live in Chromium at :8000 with data + deep links; `make verify` exit 0 now against the production server (85 pytest)
 - [ ] Z5. HUMAN (macOS): run `./scripts/install-mac.sh` once — script self-confirms agent + app (see BLOCKED.md §0)
+
+## Real data + analytics (2026-08-21, post-DONE follow-up)
+
+- [x] R1. Real statements: --max-turns 16 fix; 5/5 uploaded statements reconciled to the cent live (52/59/77/9/14 txns)
+- [x] R2. Migration 004: real-world rules (AMEX payment legs -> Transferencia interna, ABONO TRANSFERENCIA -> Ingresos, Efectivo category); auto-backfill on migrate; LLM pass categorized 74/80 real merchants
+- [x] R3. Análisis page (6 charts + KPIs) and Presupuesto page (category budgets + savings goal), palette validated vs dark surface
+- [x] R4. /api/analytics + /api/budgets + settings; 93 pytest green; make verify exit 0 (8 e2e)

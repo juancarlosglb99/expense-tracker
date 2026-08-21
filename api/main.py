@@ -294,6 +294,66 @@ async def import_pdf(
     }
 
 
+@app.get("/api/analytics")
+def analytics(
+    months: int = 12,
+    merchant_months: int = 3,
+    con: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    from api import analytics as analytics_mod
+
+    return analytics_mod.analytics(
+        con, months=max(1, min(months, 36)), merchant_months=max(1, min(merchant_months, 12))
+    )
+
+
+@app.get("/api/budgets")
+def budgets(con: sqlite3.Connection = Depends(get_db)) -> dict:
+    from api import analytics as analytics_mod
+
+    overview = analytics_mod.budgets_overview(con)
+    overview.pop("_transfer_category_id", None)
+    return overview
+
+
+class BudgetPayload(BaseModel):
+    monthly_cents: int | None = None
+
+
+@app.put("/api/budgets/{category_id}")
+def put_budget(
+    category_id: int, payload: BudgetPayload, con: sqlite3.Connection = Depends(get_db)
+) -> dict:
+    from api import analytics as analytics_mod
+
+    if not con.execute("SELECT 1 FROM categories WHERE id=?", (category_id,)).fetchone():
+        raise HTTPException(404, "category not found")
+    if payload.monthly_cents is not None and payload.monthly_cents < 0:
+        raise HTTPException(422, "monthly_cents must be >= 0")
+    analytics_mod.put_budget(con, category_id, payload.monthly_cents)
+    return {"category_id": category_id, "monthly_cents": payload.monthly_cents or None}
+
+
+class SavingsGoalPayload(BaseModel):
+    monthly_cents: int | None = None
+
+
+@app.put("/api/settings/savings-goal")
+def put_savings_goal(
+    payload: SavingsGoalPayload, con: sqlite3.Connection = Depends(get_db)
+) -> dict:
+    from api import analytics as analytics_mod
+
+    if payload.monthly_cents is not None and payload.monthly_cents < 0:
+        raise HTTPException(422, "monthly_cents must be >= 0")
+    analytics_mod.put_setting(
+        con,
+        "savings_goal_cents",
+        str(payload.monthly_cents) if payload.monthly_cents else None,
+    )
+    return {"savings_goal_cents": payload.monthly_cents or None}
+
+
 @app.get("/api/sync/status")
 def sync_status(con: sqlite3.Connection = Depends(get_db)) -> dict:
     snapshot = STATE.snapshot()

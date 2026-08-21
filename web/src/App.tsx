@@ -1,5 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import Hoy from './pages/Hoy'
+import Analisis from './pages/Analisis'
+import Presupuesto from './pages/Presupuesto'
 import Transacciones from './pages/Transacciones'
 import Categorias from './pages/Categorias'
 import Cuentas from './pages/Cuentas'
@@ -7,6 +9,8 @@ import Importar from './pages/Importar'
 
 const NAV = [
   { to: '/', label: 'Hoy', icon: '📊', end: true },
+  { to: '/analisis', label: 'Análisis', icon: '📈', end: false },
+  { to: '/presupuesto', label: 'Presupuesto', icon: '🎯', end: false },
   { to: '/transacciones', label: 'Transacciones', icon: '🧾', end: false },
   { to: '/categorias', label: 'Categorías', icon: '🏷️', end: false },
   { to: '/cuentas', label: 'Cuentas', icon: '💳', end: false },
@@ -69,6 +73,8 @@ export default function App() {
         <div className="mx-auto max-w-6xl">
           <Routes>
             <Route path="/" element={<Hoy />} />
+            <Route path="/analisis" element={<Analisis />} />
+            <Route path="/presupuesto" element={<Presupuesto />} />
             <Route path="/transacciones" element={<Transacciones />} />
             <Route path="/categorias" element={<Categorias />} />
             <Route path="/cuentas" element={<Cuentas />} />

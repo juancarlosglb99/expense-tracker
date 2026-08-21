@@ -111,6 +111,21 @@ Ambiguities resolved autonomously during the build (all 2026-08-21).
   `./scripts/install-mac.sh` — self-verifies: it waits for health, prints the agent state, and
   opens the app (see BLOCKED.md).
 
+## Analytics & budgets (2026-08-21)
+
+- New pages Análisis (12-month spend vs income, diverging net-savings bars, cumulative month
+  pace vs previous, top merchants with range selector, weekday averages, largest expenses) and
+  Presupuesto (per-category monthly limits with status-colored progress + run-rate projection
+  markers, one-click "prom. 3m" suggestions from real averages, monthly savings goal). Backed by
+  /api/analytics, /api/budgets, PUT /api/budgets/{id}, PUT /api/settings/savings-goal; budgets +
+  settings tables from migration 004. Chart palette validated with the dataviz six-checks script
+  against the dark surface (#3b82f6 gasto / #d97706 acento / #059669 ingreso / #f43f5e negativo,
+  fixed order; the one CVD WARN pair never co-occurs and every multi-series chart carries a
+  legend + labels). Status colors always ship with a % text label.
+- Extraction hardening from the user's real statements: --max-turns 16 (multi-page PDFs need
+  several paginated Read round-trips) — validated 5/5 real statements reconciling to the cent —
+  and migration 004's real-world rules (AMEX payment legs, ABONO TRANSFERENCIA income, Efectivo).
+
 ## Infra
 
 - **Inbox watcher is a stdlib polling thread** (2 s) instead of watchdog: zero dependencies, works
