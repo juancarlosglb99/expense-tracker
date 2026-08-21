@@ -21,4 +21,4 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] 17. Page: Importar with drag-and-drop and email sync status
 - [x] 18. Playwright smoke for 5 pages
 - [x] 19. make verify end to end, fix everything it surfaces
-- [ ] 20. README final, DECISIONS.md tidy, final commit, create DONE
+- [x] 20. README final, DECISIONS.md tidy, final commit, create DONE

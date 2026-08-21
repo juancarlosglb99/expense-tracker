@@ -1,0 +1,3 @@
+Gastos build complete — 2026-08-21.
+All 20 tasks in PROGRESS.md checked; `make verify` exits 0
+(85 pytest + fresh-DB ingest + 11 endpoint asserts + 6 Playwright smoke tests).
