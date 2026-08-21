@@ -19,3 +19,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T17:02:37Z | task 16 Cuentas page | `playwright: both cards render, gap chips 'falta julio/agosto 2026' on synthetic hole` | OK
 - 2026-08-21T17:04:08Z | task 17 Importar page | `playwright: upload->imported AMEX·30, re-upload->duplicate, email card not-configured steps, watcher observando` | OK
 - 2026-08-21T17:05:49Z | task 18 playwright smoke | `npx playwright test` | OK (6 passed 8.3s: 5 pages render, non-zero total, inline edit persists after reload, duplicate upload)
+- 2026-08-21T17:08:04Z | task 19 make verify | `make verify; echo $?` | OK (exit 0: 85 pytest + fresh DB + 4 ingests + 11 endpoint asserts + 6 playwright + teardown)
