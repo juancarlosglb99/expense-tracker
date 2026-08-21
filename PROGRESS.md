@@ -15,7 +15,7 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] 11. IMAP ingestor: fixtures (.eml x4 per bank), parsers, cursor, PDF-vs-email dedupe merge, background poller; BLOCKED.md if no creds
 - [x] 12. Vite+React+TS+Tailwind scaffold, API client, 3 s polling hook, layout/nav
 - [x] 13. Page: Hoy / Este mes
-- [ ] 14. Page: Transacciones with inline category edit
+- [x] 14. Page: Transacciones with inline category edit
 - [ ] 15. Page: Categorías with 12-month stacked chart and rule editor
 - [ ] 16. Page: Cuentas with statement coverage gaps
 - [ ] 17. Page: Importar with drag-and-drop and email sync status

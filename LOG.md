@@ -14,3 +14,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T16:47:04Z | task 11 IMAP ingestor | `pytest tests/test_emails.py -q` | OK (15 passed; 8 eml fixtures, cursor never rescans, email->PDF merge + PDF->email skip, BLOCKED.md written for missing creds)
 - 2026-08-21T16:52:50Z | task 12 web scaffold + api client + polling + nav | `npm run build; curl :5173 & :5173/api/health` | OK (build green, title Gastos served, /api proxied)
 - 2026-08-21T16:56:06Z | task 13 Hoy page | `playwright render check: total $12,843.43, 20 rows, screenshot` | OK (matches hand-computed fixture spend; charts deterministic)
+- 2026-08-21T16:58:47Z | task 14 Transacciones page | `playwright: 83 rows, search->4 OXXO, inline edit + rule offer, persists after reload` | OK
