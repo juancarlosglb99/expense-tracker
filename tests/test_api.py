@@ -99,9 +99,9 @@ def test_transactions_filters(client) -> None:
 
 def test_patch_category_and_rule_from_transaction(client) -> None:
     seed(client)
-    uncategorized = client.get("/api/transactions", params={"q": "RETIRO CAJERO"}).json()
-    txn = uncategorized["items"][0]
-    assert txn["category"]["name"] == "Sin categoría"
+    retiros = client.get("/api/transactions", params={"q": "RETIRO CAJERO"}).json()
+    txn = retiros["items"][0]
+    assert txn["category"]["name"] == "Efectivo"  # seeded rule
 
     categories = client.get("/api/categories").json()
     comisiones = next(c for c in categories if c["name"] == "Comisiones bancarias")

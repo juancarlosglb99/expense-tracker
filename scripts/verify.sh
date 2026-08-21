@@ -72,7 +72,7 @@ check "/api/summary?month=2026-06" "data['total_spend_cents'] == 3164977 and dat
 check "/api/summary" "data['month'] == '2026-07' and data['total_spend_cents'] == 1284343"
 check "/api/transactions?limit=1" "data['total'] == 83"
 check "/api/transactions?q=oxxo&limit=100" "data['total'] == 4"
-check "/api/categories" "len(data) == 14"
+check "/api/categories" "len(data) == 15"
 check "/api/categories/monthly?months=12" "len(data['months']) == 12 and len(data['series']) >= 5"
 check "/api/rules" "len(data) >= 60"
 check "/api/accounts" "len(data) == 2 and {a['bank'] for a in data} == {'santander','amex'}"

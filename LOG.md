@@ -28,3 +28,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T20:18:52Z | port collision fix | `sourced-lib tests: impostor-200 rejected, live gastos reused, busy port skipped->8642, .env pin wins; --check green` | OK (GASTOS_PORT + strict health identity)
 - 2026-08-21T20:24:16Z | installer self-healing ports | `lib tests: curl probe busy/free/impostor correct, candidate order + .env pin correct; --check + --status green` | OK (try-each-port loop, install.log, --status, stale app cleanup, no /dev/tcp)
 - 2026-08-21T20:27:52Z | bash 3.2 unbound-variable fix | `user's install.log: died at 'intentando puerto $p…' line; lint sweep + --check lint added` | OK
+- 2026-08-21T20:56:35Z | real statements: extraction+rules fix | `5/5 real PDFs reconciled to the cent (52+59+77+9+14 txns); $236k card payments -> Transferencia interna; LLM pass 74/80 categorized; pytest 90 passed` | OK (max-turns 16, migration 004)

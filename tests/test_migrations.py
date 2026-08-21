@@ -14,6 +14,8 @@ EXPECTED_TABLES = {
     "category_rules",
     "email_cursor",
     "extractions",
+    "budgets",
+    "settings",
     "schema_migrations",
 }
 

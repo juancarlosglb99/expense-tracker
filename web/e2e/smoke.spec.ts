@@ -38,8 +38,8 @@ test('Transacciones lists, filters and searches', async ({ page }) => {
 
 test('inline category edit persists after reload', async ({ page }) => {
   await page.goto('/transacciones')
-  await page.getByTestId('txn-search').fill('RETIRO CAJERO')
-  await expect(page.locator('text=/2 movimientos/')).toBeVisible()
+  await page.getByTestId('txn-search').fill('RENTA DEPTO')
+  await expect(page.locator('text=/1 movimiento/')).toBeVisible()
 
   const uncategorized = page
     .getByTestId('txn-table')
@@ -48,20 +48,20 @@ test('inline category edit persists after reload', async ({ page }) => {
   await uncategorized.first().click()
   await page
     .locator('select[data-testid^="cat-select-"]')
-    .selectOption({ label: '🏦 Comisiones bancarias' })
+    .selectOption({ label: '💡 Servicios' })
 
   // Choosing a category for an uncategorized row offers to create a rule.
   await expect(page.getByTestId('rule-offer')).toBeVisible()
   await page.getByTestId('rule-offer').locator('button', { hasText: 'No' }).click()
   await expect(
-    page.getByTestId('txn-table').locator('button', { hasText: 'Comisiones bancarias' }).first(),
+    page.getByTestId('txn-table').locator('button', { hasText: 'Servicios' }).first(),
   ).toBeVisible()
 
   await page.reload()
-  await page.getByTestId('txn-search').fill('RETIRO CAJERO')
-  await expect(page.locator('text=/2 movimientos/')).toBeVisible()
+  await page.getByTestId('txn-search').fill('RENTA DEPTO')
+  await expect(page.locator('text=/1 movimiento/')).toBeVisible()
   await expect(
-    page.getByTestId('txn-table').locator('button', { hasText: 'Comisiones bancarias' }).first(),
+    page.getByTestId('txn-table').locator('button', { hasText: 'Servicios' }).first(),
   ).toBeVisible()
 })
 

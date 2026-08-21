@@ -170,21 +170,18 @@ def test_llm_categorize_pass_creates_rules_per_merchant(
     before = db.execute(
         "SELECT count(*) c FROM transactions WHERE category_id=?", (sid,)
     ).fetchone()["c"]
-    assert before == 2  # RETIRO CAJERO + SPEI ENVIADO (rent)
+    assert before == 1  # only SPEI ENVIADO (rent); cash is Efectivo now
 
     def fake_categorize_run(prompt: str, model: str, max_turns: int, timeout: int) -> str:
-        assert "RETIRO CAJERO SANTANDER ATM 4402" in prompt
+        assert "SPEI ENVIADO BANORTE" in prompt
         assert '"pattern"' in prompt
         return jsonlib.dumps(
-            [
-                {"pattern": "RETIRO CAJERO", "category": "Comisiones bancarias"},
-                {"pattern": "SPEI ENVIADO BANORTE", "category": "Servicios"},
-            ]
+            [{"pattern": "SPEI ENVIADO BANORTE", "category": "Servicios"}]
         )
 
     monkeypatch.setattr(llm, "run_claude", fake_categorize_run)
     stats = llm.llm_categorize_uncategorized(db)
-    assert stats == {"merchants": 2, "rules_created": 2, "rows_categorized": 2}
+    assert stats == {"merchants": 1, "rules_created": 1, "rows_categorized": 1}
 
     assert (
         db.execute(
@@ -194,13 +191,10 @@ def test_llm_categorize_pass_creates_rules_per_merchant(
     )
     rule = db.execute(
         "SELECT r.priority, r.match_kind, c.name FROM category_rules r"
-        " JOIN categories c ON c.id=r.category_id WHERE r.pattern='RETIRO CAJERO'"
+        " JOIN categories c ON c.id=r.category_id WHERE r.pattern='SPEI ENVIADO BANORTE'"
+        " AND c.name='Servicios'"
     ).fetchone()
-    assert (rule["priority"], rule["match_kind"], rule["name"]) == (
-        70,
-        "contains",
-        "Comisiones bancarias",
-    )
+    assert (rule["priority"], rule["match_kind"]) == (70, "contains")
     # Idempotent: same answers again create no duplicate rules.
     stats2 = llm.llm_categorize_uncategorized(db)
     assert stats2 == {"merchants": 0, "rules_created": 0, "rows_categorized": 0}

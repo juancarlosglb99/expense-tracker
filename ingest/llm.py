@@ -44,7 +44,10 @@ log = logging.getLogger("gastos.llm")
 
 CLI = "claude"
 MODEL_LADDER = ("haiku", "haiku", "sonnet")
-PDF_MAX_TURNS = 3
+# Real statements run 10-20 pages; the Read tool paginates PDFs (>10 pages
+# forces chunked reads), so one extraction can need several tool round-trips.
+# A tight cap kills the call mid-read (error_max_turns / stop_reason tool_use).
+PDF_MAX_TURNS = 16
 EMAIL_MAX_TURNS = 1
 PDF_TIMEOUT = 600
 EMAIL_TIMEOUT = 300
@@ -94,18 +97,23 @@ def run_claude(prompt: str, model: str, max_turns: int, timeout: int) -> str:
         )
     except subprocess.TimeoutExpired:
         raise ExtractionError(f"claude call timed out after {timeout}s (model {model})")
-    if proc.returncode != 0:
-        raise ExtractionError(
-            f"claude exited {proc.returncode}: {(proc.stderr or proc.stdout)[:400]}"
-        )
+    envelope = None
     try:
         envelope = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        raise ExtractionError(f"claude output is not JSON: {proc.stdout[:400]}")
+        pass
+    if proc.returncode != 0 or not isinstance(envelope, dict):
+        detail = ""
+        if isinstance(envelope, dict):
+            detail = f" subtype={envelope.get('subtype')} turns={envelope.get('num_turns')}"
+        raise ExtractionError(
+            f"claude exited {proc.returncode} (model {model}, max_turns {max_turns}):"
+            f"{detail or ' ' + (proc.stderr or proc.stdout)[:300]}"
+        )
     if envelope.get("is_error") or "result" not in envelope:
         raise ExtractionError(
             f"claude error envelope: subtype={envelope.get('subtype')}"
-            f" errors={envelope.get('errors')}"
+            f" turns={envelope.get('num_turns')} errors={envelope.get('errors')}"
         )
     return envelope["result"]
 
