@@ -149,6 +149,7 @@ def test_ladder_haiku_then_haiku_with_diff_then_sonnet(
     # First prompt uses the documented CLI contract.
     argv = fake.calls[0]
     assert argv[0] == "claude" and "--output-format" in argv and "json" in argv
+    assert "--allowedTools" in argv and argv[argv.index("--allowedTools") + 1] == "Read"
 
     # Success is cached under the model that produced it.
     row = db.execute("SELECT model FROM extractions").fetchone()

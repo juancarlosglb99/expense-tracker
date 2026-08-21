@@ -30,3 +30,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T20:27:52Z | bash 3.2 unbound-variable fix | `user's install.log: died at 'intentando puerto $p…' line; lint sweep + --check lint added` | OK
 - 2026-08-21T20:56:35Z | real statements: extraction+rules fix | `5/5 real PDFs reconciled to the cent (52+59+77+9+14 txns); $236k card payments -> Transferencia interna; LLM pass 74/80 categorized; pytest 90 passed` | OK (max-turns 16, migration 004)
 - 2026-08-21T21:04:23Z | analytics + budgets | `make verify exit 0 (93 pytest, 8 e2e incl Análisis+Presupuesto); palettes validated; pages screenshotted on real data` | OK
+- 2026-08-21T21:10:52Z | mac agent race + headless Read permission | `user logs: SIGTERMed health race + 'cannot display a permission prompt'; drain+verify-running bootstrap, --allowedTools Read; live re-extraction OK` | OK

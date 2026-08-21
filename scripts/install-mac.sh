@@ -212,20 +212,51 @@ mkdir -p "$REPO/data"
 say "launchd agent ($PLIST)"
 mkdir -p "$HOME/Library/LaunchAgents"
 
-# Load the agent on one port and require STRICT health (the responder must
-# identify as service=gastos — a 200 from another app never counts).
+# Fully unload any previous agent and WAIT until launchd forgets it — a
+# bootstrap issued while the old service is still draining fails, and the dying
+# server can still answer health checks for a moment (observed: the install
+# declared success against a SIGTERMed process, then nothing was left running).
+drain_agent() {
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  local i
+  for i in $(seq 1 30); do
+    launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || return 0
+    sleep 0.5
+  done
+  return 0  # proceed; the bootstrap retry below copes with stragglers
+}
+
+# Load the agent on one port. Success requires BOTH: launchd reports the new
+# service as running, and the responder identifies as service=gastos.
 try_agent() {
   PORT="$1"
   URL="http://localhost:$PORT"
   render_plist > "$PLIST"
   validate_plist_file "$PLIST" >/dev/null
-  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  if ! launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
-    launchctl load -w "$PLIST" 2>/dev/null || true   # pre-10.13 fallback
+  drain_agent
+
+  local loaded="" i
+  for i in 1 2 3 4 5; do
+    if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>"$REPO/data/bootstrap.err.log"; then
+      loaded=1
+      break
+    fi
+    sleep 1
+    launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  done
+  if [ -z "$loaded" ]; then
+    echo "launchctl bootstrap falló: $(cat "$REPO/data/bootstrap.err.log" 2>/dev/null | head -1)"
+    if ! launchctl load -w "$PLIST" 2>&1; then   # pre-10.13 fallback
+      echo "no se pudo cargar el agente en el puerto $PORT"
+      return 1
+    fi
   fi
-  local i
+
   for i in $(seq 1 25); do
-    is_gastos "$PORT" && return 0
+    if launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -q "state = running" \
+      && is_gastos "$PORT"; then
+      return 0
+    fi
     sleep 1
   done
   return 1

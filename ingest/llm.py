@@ -89,6 +89,11 @@ def run_claude(prompt: str, model: str, max_turns: int, timeout: int) -> str:
                 "json",
                 "--max-turns",
                 str(max_turns),
+                # Headless sessions cannot show permission prompts; without this
+                # pre-approval, reading the statement PDF is denied on machines
+                # with default permission settings (observed on macOS).
+                "--allowedTools",
+                "Read",
             ],
             stdin=subprocess.DEVNULL,
             capture_output=True,
