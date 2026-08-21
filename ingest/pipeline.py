@@ -8,6 +8,7 @@ from datetime import date as date_type, timedelta
 from pathlib import Path
 
 from ingest import amex, santander
+from ingest.categorize import categorize, load_rules
 from ingest.common import ParsedStatement, ParseError, clean_description
 from ingest.detect import detect_bank
 
@@ -156,6 +157,7 @@ def ingest_pdf(con: sqlite3.Connection, path: str | Path) -> IngestResult:
         statement_id = cur.lastrowid
         result.statement_id = statement_id
 
+        rules = load_rules(con)
         for txn in statement.transactions:
             outcome = insert_transaction(
                 con,
@@ -167,6 +169,7 @@ def ingest_pdf(con: sqlite3.Connection, path: str | Path) -> IngestResult:
                 description_raw=txn.description,
                 amount_cents=txn.amount_cents,
                 statement_id=statement_id,
+                category_id=categorize(con, rules, clean_description(txn.description)),
             )
             if outcome == "inserted":
                 result.inserted += 1

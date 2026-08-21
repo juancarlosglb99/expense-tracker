@@ -7,3 +7,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T16:29:09Z | task 4 amex parser + fixtures | `.venv/bin/pytest tests/test_amex.py -q` | OK (5 passed; cent-exact both cycles, mid-section page-break truncation trap covered, signs verified)
 - 2026-08-21T16:31:05Z | task 5 detection + sha256 dedupe + ingest CLI | `pytest tests/test_detect_ingest.py -q; python -m ingest.cli <dir>` | OK (11 passed; CLI imported 83 rows, re-run all duplicates, empty inbox exit 0)
 - 2026-08-21T16:31:29Z | task 6 real PDFs | `make ingest` | OK (inbox/pdf empty -> documented no-op; reconciliation gate makes real path re-runnable)
+- 2026-08-21T16:34:58Z | task 7 categories + rules + engine + backfill | `pytest tests/test_categorize.py -q` | OK (29 passed; 14 categories, 112 seed rules, priority collisions covered, backfill works)
