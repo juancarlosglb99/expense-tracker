@@ -19,24 +19,27 @@ PY="$REPO/.venv/bin/python"
 # held by anything else is skipped — dev machines often have 8000 taken.
 PORT_CANDIDATES=(8000 8642 8643 8644 8645)
 
-port_in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && { exec 3>&- || true; return 0; } || return 1; }
+# curl-based probe (no bash /dev/tcp — macOS ships bash 3.2 and net
+# redirections there are not reliable): exit 7 = connection refused = free;
+# any other outcome means something is listening.
+port_in_use() {
+  local rc=0
+  curl -s --max-time 2 -o /dev/null "http://127.0.0.1:$1/" 2>/dev/null || rc=$?
+  [ "$rc" -ne 7 ]
+}
 
 is_gastos() {
   curl -sf --max-time 2 "http://127.0.0.1:$1/api/health" 2>/dev/null | grep -q '"service":"gastos"'
 }
 
-choose_port() {
-  local envport candidates=()
+# Candidate order: the .env pin first, then the defaults (deduped).
+candidate_ports() {
+  local envport p
   envport="$(grep -E '^GASTOS_PORT=' "$REPO/.env" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]')" || true
-  [ -n "${envport:-}" ] && candidates+=("$envport")
-  candidates+=("${PORT_CANDIDATES[@]}")
-  local p
-  for p in "${candidates[@]}"; do
-    if is_gastos "$p"; then echo "$p"; return 0; fi        # our own earlier agent
-    if ! port_in_use "$p"; then echo "$p"; return 0; fi
-    echo "puerto $p ocupado por otro servicio — probando el siguiente" >&2
+  [ -n "${envport:-}" ] && echo "$envport"
+  for p in "${PORT_CANDIDATES[@]}"; do
+    [ "$p" != "${envport:-}" ] && echo "$p"
   done
-  return 1
 }
 
 PORT=8000  # resolved for real during install; --check renders with the default
@@ -121,6 +124,23 @@ if [[ "${GASTOS_INSTALL_LIB:-}" == "1" ]]; then
   return 0 2>/dev/null || exit 0
 fi
 
+if [[ "${1:-}" == "--status" ]]; then
+  say "estado de Gastos"
+  ENVPORT="$(grep -E '^GASTOS_PORT=' "$REPO/.env" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]')" || true
+  P="${ENVPORT:-8000}"
+  echo "repo: $REPO @ $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?')"
+  echo "puerto configurado: ${ENVPORT:-'(ninguno; default 8000)'}"
+  if [[ "$(uname)" == "Darwin" ]]; then
+    launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E "state|pid|last exit" | head -3 \
+      || echo "agente $LABEL: NO cargado"
+  fi
+  echo "salud en :$P -> $(curl -sf --max-time 2 "http://127.0.0.1:$P/api/health" 2>/dev/null || echo 'sin respuesta')"
+  if is_gastos "$P"; then echo "-> Gastos responde en http://localhost:$P"; else echo "-> lo que responde en :$P NO es Gastos"; fi
+  echo "--- data/agent.err.log (últimas 10):"
+  tail -10 "$REPO/data/agent.err.log" 2>/dev/null || echo "(sin log)"
+  exit 0
+fi
+
 if [[ "${1:-}" == "--check" ]]; then
   say "self-test (portable): render + validate agent plist and app script"
   [ -x "$PY" ] || bash "$REPO/scripts/setup_py.sh"
@@ -138,6 +158,13 @@ if [[ "${1:-}" == "--check" ]]; then
 fi
 
 [[ "$(uname)" == "Darwin" ]] || fail "install-mac.sh must run on macOS (this is $(uname)); use --check elsewhere"
+
+# Everything below is logged to data/install.log (kept across runs) so a failed
+# install can be diagnosed by pasting that file.
+mkdir -p "$REPO/data"
+exec > >(tee -a "$REPO/data/install.log") 2>&1
+echo "=== install $(date) · installer @ $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?')"
+
 command -v npm >/dev/null || fail "node/npm not found — install Node 20+ (e.g. brew install node, or nodejs.org)"
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
 [ "$NODE_MAJOR" -ge 20 ] || fail "Node $(node -v 2>/dev/null) is too old — need 20+ (brew upgrade node, or nodejs.org)"
@@ -177,9 +204,52 @@ say "config + inbox"
 "$PY" -c "from api.config import inbox_path; print('inbox:', inbox_path())"
 mkdir -p "$REPO/data"
 
-say "choosing a port"
-PORT="$(choose_port)" || fail "no free port among ${PORT_CANDIDATES[*]} — set GASTOS_PORT in .env and re-run"
+say "launchd agent ($PLIST)"
+mkdir -p "$HOME/Library/LaunchAgents"
+
+# Load the agent on one port and require STRICT health (the responder must
+# identify as service=gastos — a 200 from another app never counts).
+try_agent() {
+  PORT="$1"
+  URL="http://localhost:$PORT"
+  render_plist > "$PLIST"
+  validate_plist_file "$PLIST" >/dev/null
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  if ! launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
+    launchctl load -w "$PLIST" 2>/dev/null || true   # pre-10.13 fallback
+  fi
+  local i
+  for i in $(seq 1 25); do
+    is_gastos "$PORT" && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# Self-healing: walk the candidates; skip ports visibly held by another app,
+# and even if a probe misjudges, a failed bind just advances to the next port.
+INSTALLED=""
+for p in $(candidate_ports); do
+  if ! is_gastos "$p" && port_in_use "$p"; then
+    echo "puerto $p ocupado por otro servicio — probando el siguiente"
+    continue
+  fi
+  echo "intentando puerto $p…"
+  if try_agent "$p"; then
+    INSTALLED="$p"
+    break
+  fi
+  echo "el agente no respondió en el puerto $p — probando el siguiente"
+done
+if [ -z "$INSTALLED" ]; then
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  echo "--- data/agent.err.log (últimas líneas):"
+  tail -20 "$REPO/data/agent.err.log" 2>/dev/null || true
+  fail "el agente no levantó en ningún puerto (${PORT_CANDIDATES[*]}) — manda data/install.log"
+fi
+PORT="$INSTALLED"
 URL="http://localhost:$PORT"
+
 # Persist so re-installs and make dev use the same port.
 if grep -qE '^GASTOS_PORT=' "$REPO/.env"; then
   sed -i '' -e "s/^GASTOS_PORT=.*/GASTOS_PORT=$PORT/" "$REPO/.env" 2>/dev/null \
@@ -187,25 +257,6 @@ if grep -qE '^GASTOS_PORT=' "$REPO/.env"; then
 else
   printf '\nGASTOS_PORT=%s\n' "$PORT" >> "$REPO/.env"
 fi
-echo "Gastos servirá en $URL"
-
-say "launchd agent ($PLIST)"
-mkdir -p "$HOME/Library/LaunchAgents"
-render_plist > "$PLIST"
-validate_plist_file "$PLIST"
-launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-if ! launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then
-  launchctl load -w "$PLIST"   # pre-10.13 fallback
-fi
-
-say "waiting for the API"
-for i in $(seq 1 60); do
-  # Strict: the responder must identify as Gastos — a 200 from some other
-  # service squatting the port must never count as success.
-  if is_gastos "$PORT"; then break; fi
-  [ "$i" -eq 60 ] && { tail -20 "$REPO/data/agent.err.log" 2>/dev/null; fail "agent did not come up on $URL — see data/agent.err.log"; }
-  sleep 1
-done
 launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E "state|pid" | head -2 || true
 echo "Gastos API up: $URL/api/health"
 
@@ -216,7 +267,10 @@ if ! { [ -w /Applications ] || [ -w "$APP" ]; }; then
   mkdir -p "$HOME/Applications"
   echo "(/Applications not writable — installing to $TARGET)"
 fi
-rm -rf "$TARGET"
+# Remove stale copies in BOTH locations so no old app keeps pointing at an
+# old port.
+rm -rf "$HOME/Applications/Gastos.app" 2>/dev/null || true
+[ -w /Applications ] && rm -rf "/Applications/Gastos.app" 2>/dev/null || true
 osacompile -o "$TARGET" -e "$(applescript)"
 echo "created $TARGET (abre $URL)"
 
