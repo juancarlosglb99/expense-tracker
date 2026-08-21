@@ -22,9 +22,18 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    from api import config
+    from api.watcher import InboxWatcher
+
     con = open_db()
     con.close()
+    watcher = None
+    if config.watcher_enabled():
+        watcher = InboxWatcher(inbox_path(), interval=config.watch_interval())
+        watcher.start()
     yield
+    if watcher:
+        watcher.stop()
 
 
 app = FastAPI(title="Gastos API", lifespan=lifespan)

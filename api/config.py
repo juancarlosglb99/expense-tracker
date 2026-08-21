@@ -37,6 +37,14 @@ def inbox_path() -> Path:
     return p if p.is_absolute() else ROOT / p
 
 
+def watcher_enabled() -> bool:
+    return os.environ.get("GASTOS_WATCHER", "1") != "0"
+
+
+def watch_interval() -> float:
+    return float(os.environ.get("GASTOS_WATCH_INTERVAL", "2"))
+
+
 def gmail_credentials() -> tuple[str, str, str] | None:
     """(user, app_password, label) when both credentials are set, else None."""
     user = os.environ.get("GMAIL_USER", "").strip()
