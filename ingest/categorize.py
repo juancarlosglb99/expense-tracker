@@ -75,6 +75,27 @@ def backfill(con: sqlite3.Connection) -> int:
     return updated
 
 
+def apply_rules_to_uncategorized(con: sqlite3.Connection) -> int:
+    """Re-run rules over rows still in Sin categoría (or NULL). Never touches
+    rows already categorized — manual assignments are preserved."""
+    rules = load_rules(con)
+    sid = sin_categoria_id(con)
+    updated = 0
+    for row in con.execute(
+        "SELECT id, description_clean FROM transactions"
+        " WHERE category_id IS NULL OR category_id = ?",
+        (sid,),
+    ).fetchall():
+        match = match_category(rules, row["description_clean"])
+        if match and match != sid:
+            con.execute(
+                "UPDATE transactions SET category_id=? WHERE id=?", (match, row["id"])
+            )
+            updated += 1
+    con.commit()
+    return updated
+
+
 def main() -> int:
     from api.db import open_db
 

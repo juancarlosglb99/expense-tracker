@@ -13,7 +13,11 @@ def connect(path: Path | str | None = None) -> sqlite3.Connection:
     """New connection with sane defaults. One connection per thread — never share."""
     target = Path(path) if path is not None else db_path()
     target.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(target, timeout=30)
+    # check_same_thread=False: a connection is scoped to one request (or one
+    # background worker) and never used concurrently, but FastAPI may run an
+    # async endpoint on the event loop while its sync dependency ran in the
+    # threadpool — same request, different thread.
+    con = sqlite3.connect(target, timeout=30, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA foreign_keys=ON")
