@@ -8,9 +8,10 @@ __pycache__/
 # secrets
 .env
 
-# data (local DB and user-dropped PDFs stay local)
+# data (local DB, agent logs, user-dropped PDFs stay local)
 data/*.db
 data/*.db-*
+data/*.log
 inbox/pdf/*.pdf
 inbox/pdf/*.PDF
 
@@ -20,8 +21,8 @@ web/dist/
 web/.vite/
 
 # playwright
-e2e/test-results/
-e2e/playwright-report/
+web/test-results/
+web/playwright-report/
 
 # scratch
 *.log

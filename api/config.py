@@ -31,10 +31,22 @@ def db_path() -> Path:
     return p if p.is_absolute() else ROOT / p
 
 
+DEFAULT_INBOX = Path.home() / "Documents" / "Gastos" / "inbox"
+
+
 def inbox_path() -> Path:
-    raw = os.environ.get("GASTOS_INBOX", "inbox/pdf")
-    p = Path(raw)
-    return p if p.is_absolute() else ROOT / p
+    """Statement drop folder. Configurable via GASTOS_INBOX (in .env or the
+    environment, ~ expands); defaults to ~/Documents/Gastos/inbox. Created on
+    first access so drag-and-drop works with zero setup."""
+    raw = os.environ.get("GASTOS_INBOX", "").strip()
+    if raw:
+        p = Path(raw).expanduser()
+        if not p.is_absolute():
+            p = ROOT / p
+    else:
+        p = DEFAULT_INBOX
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def watcher_enabled() -> bool:

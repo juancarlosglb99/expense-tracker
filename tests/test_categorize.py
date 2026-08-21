@@ -23,8 +23,8 @@ def resolve(db: sqlite3.Connection, description: str) -> str:
     return category_name(db, categorize(db, rules, clean_description(description)))
 
 
-def test_seed_has_14_categories_and_60_plus_rules(db: sqlite3.Connection) -> None:
-    assert db.execute("SELECT count(*) c FROM categories").fetchone()["c"] == 14
+def test_seed_has_15_categories_and_60_plus_rules(db: sqlite3.Connection) -> None:
+    assert db.execute("SELECT count(*) c FROM categories").fetchone()["c"] == 15
     assert db.execute("SELECT count(*) c FROM category_rules").fetchone()["c"] >= 60
 
 
@@ -53,7 +53,12 @@ def test_seed_has_14_categories_and_60_plus_rules(db: sqlite3.Connection) -> Non
         ("FARMACIAS DEL AHORRO INSURGENTES", "Salud"),
         ("RESTAURANTE PUJOL POLANCO", "Restaurantes"),     # heuristic
         ("AEROMEXICO BOLETO 1392788 VUELO MEX CUN CLASE N", "Viajes"),
-        ("RETIRO CAJERO SANTANDER ATM 4402", "Sin categoría"),
+        ("RETIRO CAJERO SANTANDER ATM 4402", "Efectivo"),
+        ("DISP ATM AJENO TAID DEBITO", "Efectivo"),
+        ("GRACIAS POR SU PAGO EN LINEA", "Transferencia interna"),
+        ("DOMICILIACION PAGO SERVICIO 0976425 RFC AEC810901298 AMERICAN", "Transferencia interna"),
+        ("ABONO TRANSFERENCIA ENLACE ANTICIPO UTILIDAD", "Ingresos"),
+        ("REST CELKA CIUDAD DE MEX", "Restaurantes"),
         ("SPEI ENVIADO BANORTE JUAN PEREZ REF 0012345 CONCEPTO RENTA DEPTO", "Sin categoría"),
     ],
 )
@@ -77,7 +82,7 @@ def test_bad_user_regex_never_breaks_matching(db: sqlite3.Connection) -> None:
     assert resolve(db, "OXXO SUC CONDESA CDMX") == "Alimentos y súper"
 
 
-def test_ingest_categorizes_everything(db: sqlite3.Connection) -> None:
+def test_ingest_categorizes_everything(db: sqlite3.Connection, fake_claude) -> None:
     ingest_pdf(db, FIXTURES / "santander_2026_06.pdf")
     nulls = db.execute(
         "SELECT count(*) c FROM transactions WHERE category_id IS NULL"
@@ -87,8 +92,8 @@ def test_ingest_categorizes_everything(db: sqlite3.Connection) -> None:
         "SELECT count(*) c FROM transactions WHERE category_id=?",
         (sin_categoria_id(db),),
     ).fetchone()["c"]
-    # June: SPEI ENVIADO (rent) and RETIRO CAJERO have no rule — by design.
-    assert uncategorized == 2
+    # June: only SPEI ENVIADO (rent) has no rule — cash goes to Efectivo now.
+    assert uncategorized == 1
 
 
 def test_backfill_categorizes_null_rows(db: sqlite3.Connection) -> None:

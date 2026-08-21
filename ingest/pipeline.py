@@ -1,19 +1,16 @@
-"""PDF -> DB ingest pipeline: detection, parsing, dedupe, email-row merge."""
+"""PDF -> DB ingest pipeline: LLM extraction, dedupe, email-row merge."""
 from __future__ import annotations
 
 import hashlib
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date as date_type, timedelta
 from pathlib import Path
 
-from ingest import amex, santander
+from ingest import llm
 from ingest.categorize import categorize, load_rules
-from ingest.common import ParsedStatement, ParseError, clean_description
-from ingest.detect import detect_bank
+from ingest.common import ParsedStatement, ParseError, clean_description, file_sha256
 from ingest.transfers import detect_internal_transfers
-
-PARSERS = {"santander": santander.parse, "amex": amex.parse}
 
 
 @dataclass
@@ -28,12 +25,7 @@ class IngestResult:
     error: str | None = None
 
 
-def sha256_file(path: str | Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 16), b""):
-            h.update(chunk)
-    return h.hexdigest()
+sha256_file = file_sha256  # canonical implementation lives in ingest.common
 
 
 def cents_str(amount_cents: int) -> str:
@@ -150,6 +142,58 @@ def insert_transaction(
     return "inserted"
 
 
+def import_statement(
+    con: sqlite3.Connection,
+    statement: ParsedStatement,
+    *,
+    source_path: str,
+    sha256: str,
+) -> IngestResult:
+    """Insert an already-extracted statement (accounts, statement row, txns,
+    categorization, transfer pairing). Shared by LLM ingest and the demo seed."""
+    result = IngestResult(path=source_path, status="error", bank=statement.bank)
+    dup = con.execute("SELECT id FROM statements WHERE sha256=?", (sha256,)).fetchone()
+    if dup:
+        result.status = "duplicate"
+        result.statement_id = dup["id"]
+        return result
+
+    account_id = upsert_account(con, statement.bank, statement.kind, statement.last4)
+    cur = con.execute(
+        "INSERT INTO statements(account_id, period_start, period_end, source_path, sha256)"
+        " VALUES (?,?,?,?,?)",
+        (account_id, statement.period_start, statement.period_end, source_path, sha256),
+    )
+    statement_id = cur.lastrowid
+    result.statement_id = statement_id
+
+    rules = load_rules(con)
+    for txn in statement.transactions:
+        outcome = insert_transaction(
+            con,
+            account_id,
+            statement.bank,
+            statement.last4,
+            source="pdf",
+            date=txn.date,
+            description_raw=txn.description,
+            amount_cents=txn.amount_cents,
+            statement_id=statement_id,
+            category_id=categorize(con, rules, clean_description(txn.description)),
+        )
+        if outcome == "inserted":
+            result.inserted += 1
+        elif outcome == "merged":
+            result.merged_from_email += 1
+        else:
+            result.skipped_existing += 1
+
+    detect_internal_transfers(con)
+    con.commit()
+    result.status = "imported"
+    return result
+
+
 def ingest_pdf(con: sqlite3.Connection, path: str | Path) -> IngestResult:
     path = str(path)
     result = IngestResult(path=path, status="error")
@@ -163,44 +207,10 @@ def ingest_pdf(con: sqlite3.Connection, path: str | Path) -> IngestResult:
             result.statement_id = dup["id"]
             return result
 
-        bank = detect_bank(path)
-        result.bank = bank
-        statement: ParsedStatement = PARSERS[bank](path)  # reconciles or raises
-
-        account_id = upsert_account(con, statement.bank, statement.kind, statement.last4)
-        cur = con.execute(
-            "INSERT INTO statements(account_id, period_start, period_end, source_path, sha256)"
-            " VALUES (?,?,?,?,?)",
-            (account_id, statement.period_start, statement.period_end, path, digest),
-        )
-        statement_id = cur.lastrowid
-        result.statement_id = statement_id
-
-        rules = load_rules(con)
-        for txn in statement.transactions:
-            outcome = insert_transaction(
-                con,
-                account_id,
-                statement.bank,
-                statement.last4,
-                source="pdf",
-                date=txn.date,
-                description_raw=txn.description,
-                amount_cents=txn.amount_cents,
-                statement_id=statement_id,
-                category_id=categorize(con, rules, clean_description(txn.description)),
-            )
-            if outcome == "inserted":
-                result.inserted += 1
-            elif outcome == "merged":
-                result.merged_from_email += 1
-            else:
-                result.skipped_existing += 1
-
-        detect_internal_transfers(con)
-        con.commit()
-        result.status = "imported"
-        return result
+        # LLM extraction (cache -> haiku -> haiku+diff -> sonnet -> refuse).
+        # extract_statement reconciles to the cent or raises.
+        statement = llm.extract_statement(con, path, sha256=digest)
+        return import_statement(con, statement, source_path=path, sha256=digest)
     except ParseError as exc:
         con.rollback()
         result.error = str(exc)

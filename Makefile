@@ -2,7 +2,7 @@ PY := .venv/bin/python
 UVICORN := .venv/bin/uvicorn
 PYTEST := .venv/bin/pytest
 
-.PHONY: setup dev api web ingest test verify clean
+.PHONY: setup build dev api web ingest test verify clean
 
 setup: .venv/.stamp web/node_modules/.stamp
 
@@ -14,7 +14,11 @@ web/node_modules/.stamp: web/package.json
 	cd web && npm install --no-fund --no-audit
 	@touch web/node_modules/.stamp
 
-# Start API (:8000) and dashboard (:5173) together.
+# Production bundle: the API serves web/dist at / (single port 8000).
+build: setup
+	cd web && npm run build
+
+# Start API (:8000) and hot-reload dashboard (:5173) together (development).
 dev: setup
 	bash scripts/dev.sh
 

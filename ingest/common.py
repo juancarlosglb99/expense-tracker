@@ -1,9 +1,22 @@
 """Shared parsing primitives: money-in-cents, Spanish months, statement dataclasses."""
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
+
+
+def file_sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def bytes_sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 MONTHS_ES = {
     "ENE": 1, "FEB": 2, "MAR": 3, "ABR": 4, "MAY": 5, "JUN": 6,
@@ -91,12 +104,12 @@ class ParsedStatement:
             )
 
 
-class ReconciliationError(Exception):
-    pass
-
-
 class ParseError(Exception):
     pass
+
+
+class ReconciliationError(ParseError):
+    """Extraction did not sum to the printed totals — the import is refused."""
 
 
 def date_from_daymon(day: int, mon: int, period_start: str, period_end: str) -> str:

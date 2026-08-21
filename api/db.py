@@ -45,7 +45,12 @@ def migrate(con: sqlite3.Connection) -> list[str]:
 
 
 def open_db(path: Path | str | None = None) -> sqlite3.Connection:
-    """Connect and ensure schema is current."""
+    """Connect and ensure schema is current. When a migration lands (e.g. new
+    seed rules), uncategorized rows are re-matched so existing databases pick
+    the new rules up without a manual backfill."""
     con = connect(path)
-    migrate(con)
+    if migrate(con):
+        from ingest.categorize import apply_rules_to_uncategorized
+
+        apply_rules_to_uncategorized(con)
     return con
