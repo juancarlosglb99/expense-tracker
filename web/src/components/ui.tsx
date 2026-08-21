@@ -1,3 +1,4 @@
+import type React from 'react'
 import type { ReactNode } from 'react'
 import { money } from '../format'
 
@@ -6,15 +7,17 @@ export function Card({
   children,
   className = '',
   actions,
+  ...rest
 }: {
   title?: ReactNode
   children: ReactNode
   className?: string
   actions?: ReactNode
-}) {
+} & React.HTMLAttributes<HTMLElement>) {
   return (
     <section
       className={`rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-4 ${className}`}
+      {...rest}
     >
       {(title || actions) && (
         <div className="mb-3 flex items-center justify-between gap-2">

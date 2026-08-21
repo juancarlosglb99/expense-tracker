@@ -16,3 +16,4 @@ One line per completed task: timestamp | task | verification command | result.
 - 2026-08-21T16:56:06Z | task 13 Hoy page | `playwright render check: total $12,843.43, 20 rows, screenshot` | OK (matches hand-computed fixture spend; charts deterministic)
 - 2026-08-21T16:58:47Z | task 14 Transacciones page | `playwright: 83 rows, search->4 OXXO, inline edit + rule offer, persists after reload` | OK
 - 2026-08-21T17:00:27Z | task 15 Categorias page | `playwright: stacked chart rendered, 112 rules, create+delete rule via editor` | OK
+- 2026-08-21T17:02:37Z | task 16 Cuentas page | `playwright: both cards render, gap chips 'falta julio/agosto 2026' on synthetic hole` | OK

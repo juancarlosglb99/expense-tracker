@@ -17,7 +17,7 @@ Single source of truth. One task per iteration, in order. Verify before checking
 - [x] 13. Page: Hoy / Este mes
 - [x] 14. Page: Transacciones with inline category edit
 - [x] 15. Page: Categorías with 12-month stacked chart and rule editor
-- [ ] 16. Page: Cuentas with statement coverage gaps
+- [x] 16. Page: Cuentas with statement coverage gaps
 - [ ] 17. Page: Importar with drag-and-drop and email sync status
 - [ ] 18. Playwright smoke for 5 pages
 - [ ] 19. make verify end to end, fix everything it surfaces
